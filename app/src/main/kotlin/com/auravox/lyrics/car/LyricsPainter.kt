@@ -1,0 +1,110 @@
+package com.auravox.lyrics.car
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.withTranslation
+import com.auravox.lyrics.session.LyricsFrame
+import com.auravox.lyrics.session.message
+import com.auravox.lyrics.session.track
+import com.auravox.lyrics.spotify.SpotifyTrack
+import com.auravox.lyrics.ui.theme.LyricsColors
+import kotlin.math.min
+
+/** Draws one frame: the song on top, the current line large and a few neighbours dimmed for a quick glance. */
+class LyricsPainter(private val context: Context) {
+    private val current = paint(LyricsColors.OnSurface.toArgb(), bold = true)
+    private val upcoming = paint(LyricsColors.Muted.toArgb(), bold = false)
+    private val past = paint(LyricsColors.Faded.toArgb(), bold = false)
+    private val title = paint(LyricsColors.Accent.toArgb(), bold = true)
+
+    fun draw(canvas: Canvas, area: Rect, frame: LyricsFrame) {
+        canvas.drawColor(LyricsColors.Background.toArgb())
+        if (area.isEmpty) return
+        // Sizes follow the display, from small screens to ultrawide ones.
+        val unit = min(area.height() / 100f, area.width() / 160f)
+        val margin = (unit * 5).toInt()
+        val content = Rect(area.left + margin, area.top + margin, area.right - margin, area.bottom - margin)
+        if (content.isEmpty) return
+        frame.track?.let { content.top += drawHeader(canvas, content, it, unit) }
+        when (frame) {
+            is LyricsFrame.Lines -> drawLines(canvas, content, frame, unit)
+            else -> frame.message?.let { drawMessage(canvas, content, context.getString(it), unit) }
+        }
+    }
+
+    /** Returns the height taken. */
+    private fun drawHeader(canvas: Canvas, area: Rect, track: SpotifyTrack, unit: Float): Int {
+        title.textSize = unit * HEADER_SIZE
+        val text = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" · ")
+        val layout = layout(text, title, area.width(), maxLines = 1)
+        canvas.withTranslation(area.left.toFloat(), area.top.toFloat()) { layout.draw(this) }
+        return layout.height + (unit * GAP).toInt()
+    }
+
+    private fun drawMessage(canvas: Canvas, area: Rect, text: String, unit: Float) {
+        upcoming.textSize = unit * MESSAGE_SIZE
+        val layout = layout(text, upcoming, area.width(), Int.MAX_VALUE)
+        val top = area.top + (area.height() - layout.height).coerceAtLeast(0) / 2f
+        canvas.withTranslation(area.left.toFloat(), top) { layout.draw(this) }
+    }
+
+    private fun drawLines(canvas: Canvas, area: Rect, frame: LyricsFrame.Lines, unit: Float) {
+        val gap = (unit * GAP).toInt()
+        upcoming.textSize = unit * LINE_SIZE
+        past.textSize = unit * LINE_SIZE
+        current.textSize = unit * if (frame.synced) CURRENT_SIZE else LINE_SIZE
+        canvas.save()
+        canvas.clipRect(area)
+        // Room for one past line above the current one.
+        val anchor = area.top + (unit * (LINE_SIZE * LINE_HEIGHT + GAP)).toInt()
+        var y = anchor
+        for (index in frame.focus.coerceAtLeast(0)..frame.lines.lastIndex) {
+            // Untimed lyrics have no current line, so every one gets the same weight.
+            val paint = if (index == frame.focus || !frame.synced) current else upcoming
+            val layout = lineLayout(frame.lines[index], paint, area.width())
+            if (y + layout.height > area.bottom && index > frame.focus) break
+            canvas.withTranslation(area.left.toFloat(), y.toFloat()) { layout.draw(this) }
+            y += layout.height + gap
+        }
+        if (frame.focus > 0) {
+            val layout = layout(display(frame.lines[frame.focus - 1]), if (frame.synced) past else current, area.width(), maxLines = 1)
+            canvas.withTranslation(area.left.toFloat(), (anchor - gap - layout.height).toFloat()) { layout.draw(this) }
+        }
+        canvas.restore()
+    }
+
+    private fun lineLayout(text: String, paint: TextPaint, width: Int) = layout(display(text), paint, width, maxLines = 3)
+
+    /** Empty lines mark instrumental passages. */
+    private fun display(text: String) = text.ifBlank { "♪" }
+
+    private fun layout(text: String, paint: TextPaint, width: Int, maxLines: Int): StaticLayout =
+        StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setIncludePad(false)
+            .setMaxLines(maxLines)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .build()
+
+    private fun paint(color: Int, bold: Boolean) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+        this.color = color
+        typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
+    }
+
+    /** Text sizes and spacing, in hundredths of the display height. */
+    private companion object {
+        const val HEADER_SIZE = 5f
+        const val MESSAGE_SIZE = 8f
+        const val LINE_SIZE = 8f
+        const val CURRENT_SIZE = 12f
+        const val LINE_HEIGHT = 1.2f
+        const val GAP = 4f
+    }
+}

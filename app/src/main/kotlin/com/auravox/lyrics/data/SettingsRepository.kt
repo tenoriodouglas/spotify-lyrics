@@ -1,0 +1,27 @@
+package com.auravox.lyrics.data
+
+import android.content.Context
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** User preferences, persisted in SharedPreferences. */
+class SettingsRepository(context: Context) {
+    private val prefs = context.getSharedPreferences("lyrics_settings", Context.MODE_PRIVATE)
+    private val _syncOffsetMs = MutableStateFlow(prefs.getLong(KEY_SYNC_OFFSET, 0L).coerceIn(SYNC_OFFSET_RANGE))
+
+    /** Positive values show each line earlier, negative values later. */
+    val syncOffsetMs: StateFlow<Long> = _syncOffsetMs.asStateFlow()
+
+    fun setSyncOffset(valueMs: Long) {
+        val value = valueMs.coerceIn(SYNC_OFFSET_RANGE)
+        _syncOffsetMs.value = value
+        prefs.edit { putLong(KEY_SYNC_OFFSET, value) }
+    }
+
+    companion object {
+        val SYNC_OFFSET_RANGE = -3_000L..3_000L
+        private const val KEY_SYNC_OFFSET = "sync_offset_ms"
+    }
+}

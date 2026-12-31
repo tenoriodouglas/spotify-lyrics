@@ -1,0 +1,40 @@
+# Arquitetura
+
+```
+app do Spotify ──► SpotifyRemote (App Remote) ──► conexão + reprodução ─┐
+LRCLIB ──► LrcLibClient ──► LyricsRepository (cache em disco) ──────────┼─► LyricsController ──► frames
+SettingsRepository (ajuste de sincronia) ───────────────────────────────┘        │
+                                                      ┌──────────────────────────┴───────────┐
+                                        carro: LyricsScreen → LyricsSurface → LyricsPainter   celular: LyricsHomeScreen
+```
+
+| Pacote | Papel |
+|---|---|
+| `spotify/` | conexão, autorização e estado do Spotify, sem expor tipos do SDK |
+| `lyrics/` | modelos, parser LRC, cliente LRCLIB e cache |
+| `session/` | `LyricsController` e `LyricsFrames`: do estado + tempo para o que aparece na tela |
+| `car/` | serviço do Android Auto, tela e desenho |
+| `ui/` | tela do celular (Compose, MVVM) |
+| `update/` | auto-atualização da APK de teste |
+
+## Decisões (e por quê)
+
+| Decisão | Motivo |
+|---|---|
+| Car App Library com `NavigationTemplate` | único modelo que entrega a tela inteira para desenho; listas e painéis têm limite de linhas e de atualização |
+| Nenhuma sessão de navegação iniciada | Maps e Waze continuam guiando |
+| App de mídia (`MediaBrowserService`) descartado | rodaria sem a Play, mas disputaria a sessão de mídia com o Spotify e só mostraria listas |
+| Letras do LRCLIB | a API pública do Spotify não fornece letras |
+| Busca exata e depois por título limpo, com duração ±3 s | títulos do Spotify trazem "Remastered", "feat."; outra duração é outra gravação e sai de sincronia |
+| Letra sem tempo não vai para o cache | uma versão sincronizada pode surgir depois |
+| Espera até o início da próxima linha, sem polling | o Spotify só informa mudanças; a posição é extrapolada por relógio monotônico |
+| `frames` compartilhado (`WhileSubscribed`) | celular e carro mostram o mesmo com uma só busca; nada roda sem tela visível |
+| Letra marcada com a música da busca | trocar de faixa nunca mostra a letra anterior |
+| Falhas transitórias tentam de novo sozinhas | sem toque do motorista, e o sinal oscila na estrada |
+| Texto na área estável da tela | os botões aparecem e somem sem a letra pular |
+| Auto-atualização desligada se a Play instalou | trocar a origem da instalação tiraria o app do Android Auto |
+
+## Garantias testadas
+
+Parser LRC, busca e escolha da gravação, cache, avanço das linhas (relógio virtual), troca de faixa, nova tentativa sem
+rede, manifesto de atualização, sessão do carro e desenho em vários formatos de tela (pixels reais via Robolectric).

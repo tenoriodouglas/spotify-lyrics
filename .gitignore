@@ -1,0 +1,15 @@
+*.iml
+.gradle/
+.kotlin/
+build/
+local.properties
+keystore.properties
+.idea/
+.DS_Store
+captures/
+
+# APKs are published to the rolling release, never committed
+release-apk/
+*.apk
+*.aab
+

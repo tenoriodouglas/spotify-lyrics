@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Auravox Lyrics</string>
+    <string name="spotify_connecting">Connecting to Spotify…</string>
+    <string name="spotify_not_installed">Install the Spotify app.</string>
+    <string name="spotify_install">Install Spotify</string>
+    <string name="spotify_not_logged_in">Log in to your account in the Spotify app.</string>
+    <string name="spotify_not_authorized">Authorize Spotify in Auravox Lyrics on your phone.</string>
+    <string name="spotify_offline">Spotify needs internet to connect.</string>
+    <string name="spotify_outdated">Update the Spotify app.</string>
+    <string name="spotify_failed">Could not connect to Spotify.</string>
+    <string name="spotify_no_response">Spotify did not answer. Open it on your phone.</string>
+    <string name="spotify_authorize">Authorize</string>
+    <string name="spotify_connect">Connect</string>
+    <string name="spotify_open">Open Spotify</string>
+    <string name="nothing_playing">Play a song on Spotify to see the lyrics.</string>
+    <string name="lyrics_loading">Looking for the lyrics…</string>
+    <string name="lyrics_not_found">No lyrics found for this song.</string>
+    <string name="lyrics_offline">No connection. Trying again…</string>
+    <string name="lyrics_instrumental">♪ Instrumental</string>
+    <string name="lyrics_not_a_song">Lyrics are only available for songs.</string>
+    <string name="sync_title">Timing</string>
+    <string name="sync_value">%1$+.1f s</string>
+    <string name="sync_hint">Lyrics late in the car? Move right to show them earlier.</string>
+    <string name="car_hint">In the car, open Auravox Lyrics from the Android Auto launcher. Leave the reading to the passengers.</string>
+    <string name="update_title">Update %1$s (%2$d)</string>
+    <string name="update_permission_message">Allow Auravox Lyrics to install apps to apply the update.</string>
+    <string name="update_allow">Allow</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_failed">The download failed.</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_later">Later</string>
+</resources>
