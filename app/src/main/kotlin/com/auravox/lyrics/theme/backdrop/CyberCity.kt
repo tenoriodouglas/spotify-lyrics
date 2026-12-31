@@ -49,7 +49,7 @@ internal object CyberCity : Backdrop {
                 fill(color, (150 * strength).toInt())
             )
         }
-        canvas.drawRect(x, top, x + wide, top + unit * 0.4f, fill(color, (170 * strength).toInt()))
+        canvas.drawGlowLine(x, top, x + wide, top, color, unit * 0.5f, unit * 5, strength)
     }
 
     private fun rain(canvas: Canvas, width: Float, height: Float, unit: Float, random: Random) = repeat(DROPS) {
@@ -63,6 +63,6 @@ internal object CyberCity : Backdrop {
         val y = random.nextFloat() * height * 0.6f
         val long = unit * (4 + random.nextFloat() * 14)
         val thick = unit * (0.4f + random.nextFloat() * 0.8f)
-        canvas.drawRect(width - long, y, width, y + thick, fill(if (it % 2 == 0) YELLOW else RED, 130))
+        canvas.drawGlowLine(width - long, y, width, y, if (it % 2 == 0) YELLOW else RED, thick, thick * 6, strength = 0.7f)
     }
 }

@@ -24,11 +24,13 @@ internal object PalmBeach : Backdrop {
         val horizon = height * 0.8f
         sky(canvas, width, horizon)
         val sunX = width - unit * 42
+        canvas.drawHalo(sunX, horizon - unit * 3, unit * 46, ORANGE, 70)
         canvas.save()
         canvas.clipRect(0f, 0f, width, horizon)
         canvas.drawCircle(sunX, horizon - unit * 3, unit * 15, fill(ORANGE, 95))
         canvas.restore()
         canvas.drawRect(0f, horizon, width, height, fill(0xFF0A0616.toInt()))
+        canvas.drawGlowLine(0f, horizon, width, horizon, PINK, unit * 0.35f, unit * 5, strength = 0.8f)
         repeat(WAVES) { row ->
             val y = horizon + unit * (1.2f + row * 2.1f)
             val half = unit * (15 - row * 1.4f)
@@ -64,6 +66,7 @@ internal object PalmBeach : Backdrop {
         }
         canvas.drawPath(trunk, paint)
         canvas.drawPath(trunk, edge)
+        canvas.drawHalo(topX, topY, tall * 0.35f, PINK, 34)
         for (angle in LEAVES) {
             val leaf = leaf(topX, topY, angle, tall * 0.34f)
             canvas.drawPath(leaf, paint)

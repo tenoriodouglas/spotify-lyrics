@@ -29,6 +29,7 @@ internal object PixelCity : Backdrop {
         }
 
         repeat(STARS) { block(random.nextInt(columns), random.nextInt(rows * 3 / 4), 1, 1, Color.WHITE, 25 + random.nextInt(60)) }
+        canvas.drawHalo((columns - 14) * pixel, 17 * pixel, 18 * pixel, 0xFFFFE9A8.toInt(), 45)
         moon(columns - 14, 12, ::block)
         var column = 0
         while (column < columns) {

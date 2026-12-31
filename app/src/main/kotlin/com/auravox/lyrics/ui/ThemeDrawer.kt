@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -68,10 +67,11 @@ private fun ThemeCard(theme: LyricsTheme, selected: Boolean, onClick: () -> Unit
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
             .padding(12.dp)
     ) {
-        Text(
+        LitText(
             stringResource(theme.label),
-            style = lyricStyle(theme, MaterialTheme.typography.titleLarge.copy(fontFamily = theme.titleFamily)),
-            modifier = Modifier.align(Alignment.CenterStart)
+            theme,
+            MaterialTheme.typography.titleLarge.copy(fontFamily = theme.titleFamily),
+            Modifier.align(Alignment.CenterStart)
         )
         if (selected) {
             Icon(

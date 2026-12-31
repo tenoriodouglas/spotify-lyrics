@@ -9,7 +9,6 @@ import com.auravox.lyrics.TestData
 import com.auravox.lyrics.session.LyricsFrame
 import com.auravox.lyrics.theme.LyricsTheme
 import java.io.File
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,15 +60,15 @@ class LyricsPainterTest {
         }
     }
 
+    /** The glow may spill faintly over the edge; letters may not. */
     @Test
-    fun nothingIsDrawnOutsideTheUsableArea() {
+    fun textStaysInsideTheUsableArea() {
         val area = Rect(300, 80, 1200, 680)
         val frame = LyricsFrame.Lines(TestData.track, lines, focus = 2, synced = true)
         val bitmap = render("inset", 1280, 720, frame, area)
-        val background = palette.background
         for (y in 0 until bitmap.height) {
             for (x in 0 until bitmap.width) {
-                if (!area.contains(x, y)) assertEquals("pixel $x,$y", background, bitmap.getPixel(x, y))
+                if (!area.contains(x, y)) assertTrue("pixel $x,$y", ColorUtils.calculateLuminance(bitmap.getPixel(x, y)) < MAX_SPILL)
             }
         }
     }
@@ -112,5 +111,8 @@ class LyricsPainterTest {
     private companion object {
         /** Average of the whole screen, text included; plain white would be 1. */
         const val MAX_LUMINANCE = 0.08
+
+        /** Barely above the background; the dimmest text is ten times brighter. */
+        const val MAX_SPILL = 0.01
     }
 }

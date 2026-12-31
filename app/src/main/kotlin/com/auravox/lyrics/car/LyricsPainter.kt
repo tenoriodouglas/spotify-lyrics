@@ -11,13 +11,15 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withTranslation
 import com.auravox.lyrics.session.LyricsFrame
 import com.auravox.lyrics.session.message
 import com.auravox.lyrics.session.track
 import com.auravox.lyrics.spotify.SpotifyTrack
 import com.auravox.lyrics.theme.LyricsTheme
-import com.auravox.lyrics.theme.TextEffect
+import com.auravox.lyrics.theme.NEON_GLOW
+import com.auravox.lyrics.theme.backdrop.drawGlowLine
 import kotlin.math.min
 
 /** Draws one frame: the song on top, the current line large and a few neighbours dimmed for a quick glance. */
@@ -81,7 +83,9 @@ class LyricsPainter(private val context: Context) {
             val paint = if (index == frame.focus || !frame.synced) current else upcoming
             val layout = lineLayout(frame.lines[index], paint, area.width())
             if (y + layout.height > area.bottom && index > frame.focus) break
-            canvas.withTranslation(area.left.toFloat(), y.toFloat()) { layout.draw(this) }
+            canvas.withTranslation(area.left.toFloat(), y.toFloat()) {
+                if (index == frame.focus && frame.synced) drawLit(this, layout, unit * CURRENT_SIZE, unit) else layout.draw(this)
+            }
             y += layout.height + gap
         }
         if (frame.focus > 0) {
@@ -104,23 +108,33 @@ class LyricsPainter(private val context: Context) {
             .setEllipsize(TextUtils.TruncateAt.END)
             .build()
 
-    /** Sets the size along with the glow, which is proportional to it. */
-    private fun Style.sized(size: Float): TextPaint = paint.apply {
-        textSize = size * theme.textScale
-        effect?.let { setShadowLayer((it.blur * size).coerceAtLeast(MIN_BLUR), it.offset * size, it.offset * size, it.color) }
+    /** The line being sung: halos first, then the sharp text, with a lit marker beside it. */
+    private fun drawLit(canvas: Canvas, layout: StaticLayout, size: Float, unit: Float) {
+        val glow = theme.palette.glow
+        val x = -unit * MARKER_DISTANCE
+        canvas.drawGlowLine(x, size * 0.15f, x, layout.height - size * 0.1f, glow, unit * MARKER_WIDTH, unit * MARKER_GLOW)
+        val paint = layout.paint
+        for (layer in NEON_GLOW) {
+            paint.setShadowLayer(layer.radius * size, 0f, 0f, ColorUtils.setAlphaComponent(glow, (layer.alpha * 255).toInt()))
+            layout.draw(canvas)
+        }
+        paint.clearShadowLayer()
+        theme.shadow?.let { paint.setShadowLayer(MIN_BLUR, it.offset * size, it.offset * size, it.color) }
+        layout.draw(canvas)
+        paint.clearShadowLayer()
     }
 
-    private class Style(val paint: TextPaint, val effect: TextEffect? = null)
+    private fun TextPaint.sized(size: Float): TextPaint = apply { textSize = size * theme.textScale }
 
     private inner class Styles(theme: LyricsTheme) {
         // Themed fonts have a single weight; only the system one has a real bold.
         private val bold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         private val lyric = theme.lyricFont?.let { ResourcesCompat.getFont(context, it) }
 
-        val current = Style(paint(theme.palette.current, lyric ?: bold), theme.effect)
-        val upcoming = Style(paint(theme.palette.upcoming, lyric ?: Typeface.SANS_SERIF))
-        val past = Style(paint(theme.palette.past, lyric ?: Typeface.SANS_SERIF))
-        val title = Style(paint(theme.palette.accent, theme.titleFont?.let { ResourcesCompat.getFont(context, it) } ?: bold))
+        val current = paint(theme.palette.current, lyric ?: bold)
+        val upcoming = paint(theme.palette.upcoming, lyric ?: Typeface.SANS_SERIF)
+        val past = paint(theme.palette.past, lyric ?: Typeface.SANS_SERIF)
+        val title = paint(theme.palette.accent, theme.titleFont?.let { ResourcesCompat.getFont(context, it) } ?: bold)
 
         private fun paint(color: Int, typeface: Typeface) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             this.color = color
@@ -136,6 +150,9 @@ class LyricsPainter(private val context: Context) {
         const val CURRENT_SIZE = 12f
         const val LINE_HEIGHT = 1.2f
         const val GAP = 4f
+        const val MARKER_DISTANCE = 2.6f
+        const val MARKER_WIDTH = 0.7f
+        const val MARKER_GLOW = 4.5f
 
         /** A zero radius would turn the shadow off. */
         const val MIN_BLUR = 0.01f
