@@ -110,7 +110,7 @@ class SpotifyRemote(private val context: Context) {
             connect()
         } else {
             Log.w(TAG, "authorization failed: $error")
-            _connection.value = SpotifyConnection.Failed(SpotifyError.NOT_AUTHORIZED)
+            _connection.value = SpotifyConnection.Failed(SpotifyError.NOT_AUTHORIZED, "login: ${error.ifEmpty { "cancelled" }}")
         }
     }
 
@@ -129,12 +129,12 @@ class SpotifyRemote(private val context: Context) {
         Log.w(TAG, "connection failed", error)
         timeoutJob?.cancel()
         clearRemote()
-        fail(errorOf(error))
+        fail(errorOf(error), "${error.javaClass.simpleName}: ${error.message}")
     }
 
     /** Transient problems retry by themselves, hands-free; the others need the user (install, log in, allow). */
-    private fun fail(reason: SpotifyError) {
-        _connection.value = SpotifyConnection.Failed(reason)
+    private fun fail(reason: SpotifyError, detail: String? = null) {
+        _connection.value = SpotifyConnection.Failed(reason, detail)
         if (users == 0 || reason !in TRANSIENT) return
         retryJob = scope.launch {
             delay(retryDelayMs)
