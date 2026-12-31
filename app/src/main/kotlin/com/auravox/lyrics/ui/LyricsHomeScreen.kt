@@ -7,26 +7,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -36,11 +30,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -52,7 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.auravox.lyrics.R
-import com.auravox.lyrics.data.SettingsRepository
 import com.auravox.lyrics.session.LyricsFrame
 import com.auravox.lyrics.session.message
 import com.auravox.lyrics.session.track
@@ -60,11 +57,11 @@ import com.auravox.lyrics.spotify.AppIdentity
 import com.auravox.lyrics.spotify.SpotifyError
 import com.auravox.lyrics.spotify.SpotifyTrack
 import com.auravox.lyrics.theme.LyricsTheme
-import com.auravox.lyrics.ui.components.SectionCard
-import kotlin.math.roundToLong
 
 private const val SPOTIFY_PACKAGE = "com.spotify.music"
-private const val OFFSET_STEP_MS = 100L
+
+/** Lets the last lines scroll clear of the floating buttons. */
+private val DOCK_SPACE = 96.dp
 
 /** Problems a wrong dashboard registration can cause. */
 private val REGISTRATION_ERRORS = setOf(SpotifyError.NOT_AUTHORIZED, SpotifyError.NO_RESPONSE, SpotifyError.FAILED)
@@ -94,21 +91,19 @@ fun LyricsHomeScreen(
             drawIntoCanvas { theme.backdrop.draw(it.nativeCanvas, size.width, size.height) }
         }
     ) { padding ->
-        Column(
-            Modifier.padding(padding).fillMaxSize().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            frame.track?.let { NowPlaying(it) }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (frame is LyricsFrame.Lines) LyricsList(frame, theme) else StatusMessage(frame, onConnect, onAuthorize)
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                frame.track?.let { NowPlaying(it) }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (frame is LyricsFrame.Lines) LyricsList(frame, theme) else StatusMessage(frame, onConnect, onAuthorize)
+                }
             }
-            ThemePicker(theme, onTheme)
-            SyncCard(syncOffsetMs, onSyncOffset)
-            Text(
-                stringResource(R.string.car_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 16.dp)
+            SettingsDock(
+                theme,
+                syncOffsetMs,
+                onTheme,
+                onSyncOffset,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)
             )
         }
     }
@@ -134,12 +129,17 @@ private fun LyricsList(frame: LyricsFrame.Lines, theme: LyricsTheme) {
     val list = rememberLazyListState()
     // Keeps two past lines in view above the current one.
     LaunchedEffect(frame.track.uri, frame.focus) { list.animateScrollToItem((frame.focus - 2).coerceAtLeast(0)) }
-    LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+        state = list,
+        contentPadding = PaddingValues(bottom = DOCK_SPACE),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().fadeBottom()
+    ) {
         itemsIndexed(frame.lines) { index, line ->
             val active = !frame.synced || index == frame.focus
             Text(
                 line.ifBlank { "♪" },
-                style = if (active) activeStyle(theme) else MaterialTheme.typography.titleLarge,
+                style = if (active) lyricStyle(theme) else MaterialTheme.typography.titleLarge,
                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                 color = when {
                     active -> Color.Unspecified
@@ -154,30 +154,22 @@ private fun LyricsList(frame: LyricsFrame.Lines, theme: LyricsTheme) {
     }
 }
 
+/** Lines dissolve before reaching the floating buttons. */
+private fun Modifier.fadeBottom(): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+    drawContent()
+    val space = DOCK_SPACE.toPx()
+    val mask = Brush.verticalGradient(0f to Color.Black, 0.6f to Color.Transparent, startY = size.height - space * 1.4f, endY = size.height)
+    drawRect(mask, blendMode = BlendMode.DstIn)
+}
+
 /** Current line with the same gradient and glow as in the car. */
 @Composable
-private fun activeStyle(theme: LyricsTheme): TextStyle {
+internal fun lyricStyle(theme: LyricsTheme, style: TextStyle = MaterialTheme.typography.titleLarge): TextStyle {
     val palette = theme.palette
-    val style = MaterialTheme.typography.titleLarge
     val size = with(LocalDensity.current) { style.fontSize.toPx() }
     val shadow = theme.effect?.let { Shadow(Color(it.color), Offset(it.offset * size, it.offset * size), it.blur * size) }
     val brush = Brush.horizontalGradient(listOf(Color(palette.current), Color(palette.currentEnd ?: palette.current)))
     return style.copy(brush = brush, shadow = shadow)
-}
-
-@Composable
-private fun ThemePicker(selected: LyricsTheme, onSelect: (LyricsTheme) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(LyricsTheme.entries) { theme ->
-            FilterChip(
-                selected = theme == selected,
-                onClick = { onSelect(theme) },
-                label = { Text(stringResource(theme.label)) },
-                leadingIcon = { Box(Modifier.size(12.dp).background(Color(theme.palette.accent), CircleShape)) },
-                colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
-        }
-    }
 }
 
 @Composable
@@ -190,8 +182,15 @@ private fun StatusMessage(frame: LyricsFrame, onConnect: () -> Unit, onAuthorize
     ) {
         frame.message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center) }
         when (frame) {
-            LyricsFrame.NothingPlaying ->
+            LyricsFrame.NothingPlaying -> {
                 OutlinedButton(onClick = { openSpotify(context) }) { Text(stringResource(R.string.spotify_open)) }
+                Text(
+                    stringResource(R.string.car_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
 
             is LyricsFrame.Problem -> {
                 ProblemActions(frame.error, onConnect, onAuthorize)
@@ -239,24 +238,6 @@ private fun RegistrationDetails(detail: String?) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun SyncCard(offsetMs: Long, onChange: (Long) -> Unit) {
-    val range = SettingsRepository.SYNC_OFFSET_RANGE
-    SectionCard(stringResource(R.string.sync_title)) {
-        Text(stringResource(R.string.sync_value, offsetMs / 1000f), style = MaterialTheme.typography.bodyMedium)
-        Slider(
-            value = offsetMs.toFloat(),
-            onValueChange = { onChange((it / OFFSET_STEP_MS).roundToLong() * OFFSET_STEP_MS) },
-            valueRange = range.first.toFloat()..range.last.toFloat()
-        )
-        Text(
-            stringResource(R.string.sync_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

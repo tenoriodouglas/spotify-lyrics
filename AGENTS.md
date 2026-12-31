@@ -12,13 +12,15 @@ Visão geral no [README](README.md), arquitetura em [docs/ARCHITECTURE.md](docs/
 
 ## Invariantes
 
-- `LyricsFrames` é puro: tempo entra por parâmetro. Nada de polling no `LyricsController`.
+- `LyricsFrames` é puro: tempo entra por parâmetro. Nada de polling no `LyricsController`;
+  a conferência periódica com o Spotify fica no `SpotifyRemote` (`PlaybackSync`) e só altera o estado se houver desvio.
 - `SpotifyRemote` só na thread principal; cada tela visível usa `retain`/`release`.
 - O SDK do Spotify usa reflexão: manter as regras `-keep` dele em `app/proguard-rules.pro`. Mudança em dependência ou R8
   exige testar a build de release, pois a debug não passa pelo R8.
 - Nunca chamar `navigationStarted()`: interromperia o Maps ou o Waze.
 - Não incluir letras reais em testes ou documentação (direitos autorais).
-- Spotify: pacote + SHA-1 de cada chave de assinatura registrados no painel.
+- Spotify: pacote + SHA-1 de cada chave de assinatura registrados no painel. A Play pode usar mais de uma chave:
+  cadastrar todos os SHA-1 que o app mostra na tela de erro.
 
 ## Como validar antes de enviar
 

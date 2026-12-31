@@ -29,6 +29,7 @@ SettingsRepository (ajuste de sincronia) ─────────────
 | Busca exata e depois por título limpo, com duração ±3 s | títulos do Spotify trazem "Remastered", "feat."; outra duração é outra gravação e sai de sincronia |
 | Letra sem tempo não vai para o cache | uma versão sincronizada pode surgir depois |
 | Espera até o início da próxima linha, sem polling | o Spotify só informa mudanças; a posição é extrapolada por relógio monotônico |
+| Posição conferida com o Spotify a cada 5 s (`PlaybackSync`, tolerância de 150 ms) | um evento perdido deixaria a letra fora de sincronia até o fim da música; respostas repetidas são ignoradas |
 | `frames` compartilhado (`WhileSubscribed`) | celular e carro mostram o mesmo com uma só busca; nada roda sem tela visível |
 | Letra marcada com a música da busca | trocar de faixa nunca mostra a letra anterior |
 | Falhas transitórias tentam de novo sozinhas | sem toque do motorista, e o sinal oscila na estrada |
