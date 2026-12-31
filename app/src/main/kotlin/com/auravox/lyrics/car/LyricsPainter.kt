@@ -114,14 +114,13 @@ class LyricsPainter(private val context: Context) {
 
     private inner class Styles(theme: LyricsTheme) {
         // Themed fonts have a single weight; only the system one has a real bold.
-        private val custom = theme.font?.let { ResourcesCompat.getFont(context, it) }
-        private val regular = custom ?: Typeface.SANS_SERIF
-        private val bold = custom ?: Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        private val bold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        private val lyric = theme.lyricFont?.let { ResourcesCompat.getFont(context, it) }
 
-        val current = Style(paint(theme.palette.current, bold), theme.effect)
-        val upcoming = Style(paint(theme.palette.upcoming, regular))
-        val past = Style(paint(theme.palette.past, regular))
-        val title = Style(paint(theme.palette.accent, bold))
+        val current = Style(paint(theme.palette.current, lyric ?: bold), theme.effect)
+        val upcoming = Style(paint(theme.palette.upcoming, lyric ?: Typeface.SANS_SERIF))
+        val past = Style(paint(theme.palette.past, lyric ?: Typeface.SANS_SERIF))
+        val title = Style(paint(theme.palette.accent, theme.titleFont?.let { ResourcesCompat.getFont(context, it) } ?: bold))
 
         private fun paint(color: Int, typeface: Typeface) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             this.color = color

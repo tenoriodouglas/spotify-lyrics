@@ -7,11 +7,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import com.auravox.lyrics.theme.LyricsTheme
 
-val LyricsTheme.fontFamily: FontFamily get() = font?.let { FontFamily(Font(it)) } ?: FontFamily.Default
+val LyricsTheme.titleFamily: FontFamily get() = family(titleFont)
+val LyricsTheme.lyricFamily: FontFamily get() = family(lyricFont)
 
-/** Applies [theme] to Material components; titles and lyrics take its font, small text stays plain. */
+/** The single file also answers for bold, otherwise it would be artificially thickened. */
+private fun family(font: Int?): FontFamily =
+    font?.let { FontFamily(Font(it, FontWeight.Normal), Font(it, FontWeight.Bold)) } ?: FontFamily.Default
+
+/** Applies [theme] to Material components; titles take its font, small text stays plain. */
 @Composable
 fun AuravoxLyricsTheme(theme: LyricsTheme, content: @Composable () -> Unit) {
     val palette = theme.palette
@@ -31,7 +37,7 @@ fun AuravoxLyricsTheme(theme: LyricsTheme, content: @Composable () -> Unit) {
         onSurface = Color(0xFFECEAF4),
         onSurfaceVariant = Color(palette.upcoming)
     )
-    val family = theme.fontFamily
+    val family = theme.titleFamily
     val base = Typography()
     val typography = Typography(
         titleLarge = base.titleLarge.copy(fontFamily = family),

@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.auravox.lyrics.R
 import com.auravox.lyrics.theme.LyricsTheme
-import com.auravox.lyrics.ui.theme.fontFamily
+import com.auravox.lyrics.ui.theme.titleFamily
 
 /** Grid of cards, each a miniature of the real screen. */
 @Composable
@@ -70,7 +70,7 @@ private fun ThemeCard(theme: LyricsTheme, selected: Boolean, onClick: () -> Unit
     ) {
         Text(
             stringResource(theme.label),
-            style = lyricStyle(theme, MaterialTheme.typography.titleLarge.copy(fontFamily = theme.fontFamily)),
+            style = lyricStyle(theme, MaterialTheme.typography.titleLarge.copy(fontFamily = theme.titleFamily)),
             modifier = Modifier.align(Alignment.CenterStart)
         )
         if (selected) {

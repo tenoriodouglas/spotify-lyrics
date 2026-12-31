@@ -100,9 +100,11 @@ class LyricsPainterTest {
     fun textIsReadableOnEveryTheme() {
         for (theme in LyricsTheme.entries) {
             val palette = theme.palette
-            for (color in listOfNotNull(palette.current, palette.currentEnd, palette.upcoming, palette.accent)) {
+            val minimums = listOf(palette.current to 8.0, (palette.currentEnd ?: palette.current) to 8.0, palette.upcoming to 7.0) +
+                listOf(palette.accent to 4.5, palette.past to 3.0)
+            for ((color, minimum) in minimums) {
                 val contrast = ColorUtils.calculateContrast(color, palette.background)
-                assertTrue("$theme ${Integer.toHexString(color)}: $contrast", contrast >= 4.5)
+                assertTrue("$theme ${Integer.toHexString(color)}: $contrast", contrast >= minimum)
             }
         }
     }
