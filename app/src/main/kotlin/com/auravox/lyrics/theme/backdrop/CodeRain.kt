@@ -33,6 +33,7 @@ internal object CodeRain : Backdrop {
                 val fade = 1f - step.toFloat() / length
                 paint.color = if (step == 0) Color.WHITE else GREEN
                 paint.alpha = ((if (step == 0) 130 else 95) * fade * strength).toInt()
+                if (step == 0) canvas.drawHalo(x + cell / 2, (row + 0.65f) * cell, cell * 1.6f, GREEN, (60 * strength).toInt())
                 canvas.drawText(glyph, x, (row + 1) * cell, paint)
             }
             x += cell * 1.5f

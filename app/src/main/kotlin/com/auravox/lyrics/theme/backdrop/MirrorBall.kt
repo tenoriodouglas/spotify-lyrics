@@ -24,6 +24,7 @@ internal object MirrorBall : Backdrop {
         beams(canvas, centerX, centerY, width + height)
         spots(canvas, width, height, unit)
         canvas.drawLine(centerX, 0f, centerX, centerY - radius, fill(Color.WHITE, 60).apply { strokeWidth = unit * 0.5f })
+        canvas.drawHalo(centerX, centerY, radius * 2.6f, 0xFFFFD9F2.toInt(), 60)
         ball(canvas, centerX, centerY, radius)
     }
 
@@ -47,6 +48,7 @@ internal object MirrorBall : Backdrop {
             val x = random.nextFloat() * width
             val y = random.nextFloat() * height
             val size = unit * (0.7f + random.nextFloat() * 1.2f)
+            canvas.drawHalo(x, y, size * 3, LIGHTS[it % LIGHTS.size], 40)
             canvas.drawOval(x - size * 1.4f, y - size, x + size * 1.4f, y + size, fill(LIGHTS[it % LIGHTS.size], 55))
         }
     }

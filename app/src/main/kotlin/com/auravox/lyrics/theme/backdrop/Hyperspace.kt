@@ -16,7 +16,6 @@ internal object Hyperspace : Backdrop {
     private const val RED = 0xFFFF3B3B.toInt()
     private const val STARS = 130
     private const val BLADE_ANGLE = 0.42f
-    private val GLOW = listOf(5.5f to 16, 3.4f to 34, 1.9f to 90)
 
     override fun draw(canvas: Canvas, width: Float, height: Float) {
         val unit = min(width, height) / 100f
@@ -54,20 +53,15 @@ internal object Hyperspace : Backdrop {
     }
 
     private fun blade(canvas: Canvas, x: Float, y: Float, angle: Float, color: Int, unit: Float) {
-        fun line(from: Float, to: Float, paint: Paint) = canvas.drawLine(
-            x + from * unit * sin(angle),
-            y - from * unit * cos(angle),
-            x + to * unit * sin(angle),
-            y - to * unit * cos(angle),
-            paint
-        )
+        fun pointX(distance: Float) = x + distance * unit * sin(angle)
 
-        fun stroke(color: Int, alpha: Int, width: Float) = fill(color, alpha).apply {
-            strokeWidth = width * unit
+        fun pointY(distance: Float) = y - distance * unit * cos(angle)
+        canvas.drawHalo(pointX(28f), pointY(28f), unit * 26, color, 40)
+        canvas.drawGlowLine(pointX(10f), pointY(10f), pointX(46f), pointY(46f), color, unit * 1.3f, unit * 8)
+        val hilt = fill(0xFF5A5F6B.toInt()).apply {
+            strokeWidth = unit * 2.2f
             strokeCap = Paint.Cap.ROUND
         }
-        for ((width, alpha) in GLOW) line(10f, 46f, stroke(color, alpha, width))
-        line(10f, 46f, stroke(Color.WHITE, 130, 0.8f))
-        line(0f, 8f, stroke(0xFF5A5F6B.toInt(), 255, 2.2f))
+        canvas.drawLine(pointX(0f), pointY(0f), pointX(8f), pointY(8f), hilt)
     }
 }

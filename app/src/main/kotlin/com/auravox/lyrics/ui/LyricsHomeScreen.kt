@@ -31,19 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +60,7 @@ private const val SPOTIFY_PACKAGE = "com.spotify.music"
 
 /** Lets the last lines scroll clear of the floating buttons. */
 private val DOCK_SPACE = 96.dp
+private val SIDE_SPACE = 24.dp
 
 /** Problems a wrong dashboard registration can cause. */
 private val REGISTRATION_ERRORS = setOf(SpotifyError.NOT_AUTHORIZED, SpotifyError.NO_RESPONSE, SpotifyError.FAILED)
@@ -94,7 +91,7 @@ fun LyricsHomeScreen(
         }
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 frame.track?.let { NowPlaying(it) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (frame is LyricsFrame.Lines) LyricsList(frame, theme) else StatusMessage(frame, onConnect, onAuthorize)
@@ -113,7 +110,7 @@ fun LyricsHomeScreen(
 
 @Composable
 private fun NowPlaying(track: SpotifyTrack) {
-    Column {
+    Column(Modifier.padding(horizontal = SIDE_SPACE)) {
         Text(track.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
             track.artist,
@@ -134,25 +131,20 @@ private fun LyricsList(frame: LyricsFrame.Lines, theme: LyricsTheme) {
     LaunchedEffect(frame.track.uri, frame.focus) { list.animateScrollToItem((frame.focus - 2).coerceAtLeast(0)) }
     LazyColumn(
         state = list,
-        contentPadding = PaddingValues(bottom = DOCK_SPACE),
+        contentPadding = PaddingValues(start = SIDE_SPACE, end = SIDE_SPACE, bottom = DOCK_SPACE),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize().fadeBottom()
     ) {
         itemsIndexed(frame.lines) { index, line ->
-            val active = !frame.synced || index == frame.focus
-            Text(
-                line.ifBlank { "♪" },
-                style = if (active) lyricStyle(theme, style) else style,
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                color = when {
-                    // Keeps the gradient of the style.
-                    active -> Color.Unspecified
+            val text = line.ifBlank { "♪" }
+            when {
+                // Untimed lyrics have no current line, so all of them are plainly readable.
+                !frame.synced -> Text(text, style = style, color = Color(palette.current))
 
-                    index < frame.focus -> Color(palette.past)
+                index == frame.focus -> LitText(text, theme, style.copy(fontWeight = FontWeight.Bold), marker = true)
 
-                    else -> Color(palette.upcoming)
-                }
-            )
+                else -> Text(text, style = style, color = Color(if (index < frame.focus) palette.past else palette.upcoming))
+            }
         }
     }
 }
@@ -165,21 +157,11 @@ private fun Modifier.fadeBottom(): Modifier = graphicsLayer(compositingStrategy 
     drawRect(mask, blendMode = BlendMode.DstIn)
 }
 
-/** Current line with the same gradient and glow as in the car. */
-@Composable
-internal fun lyricStyle(theme: LyricsTheme, style: TextStyle): TextStyle {
-    val palette = theme.palette
-    val size = with(LocalDensity.current) { style.fontSize.toPx() }
-    val shadow = theme.effect?.let { Shadow(Color(it.color), Offset(it.offset * size, it.offset * size), it.blur * size) }
-    val brush = Brush.horizontalGradient(listOf(Color(palette.current), Color(palette.currentEnd ?: palette.current)))
-    return style.copy(brush = brush, shadow = shadow)
-}
-
 @Composable
 private fun StatusMessage(frame: LyricsFrame, onConnect: () -> Unit, onAuthorize: () -> Unit) {
     val context = LocalContext.current
     Column(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().padding(horizontal = SIDE_SPACE),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

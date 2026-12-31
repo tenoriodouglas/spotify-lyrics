@@ -1,47 +1,36 @@
 package com.auravox.lyrics.theme.backdrop
 
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Path
 import kotlin.math.min
 
-/** Two bent neon tubes hugging the corners. */
+/** Bent neon tubes hugging two corners, each with a thinner companion, lighting the wall behind them. */
 internal object NeonTubes : Backdrop {
     private const val CYAN = 0xFF00E5FF.toInt()
     private const val MAGENTA = 0xFFFF2BD6.toInt()
-
-    // Wide faint strokes under a thin bright one read as glow, without a blur filter.
-    private val LAYERS = listOf(9f to 10, 5f to 18, 2.4f to 40, 0.8f to 150)
+    private const val VIOLET = 0xFF7A3CFF.toInt()
 
     override fun draw(canvas: Canvas, width: Float, height: Float) {
         val unit = min(width, height) / 100f
-        val inset = unit * 2.5f
-        val bend = unit * 9
-        val top = Path().apply {
-            moveTo(width * 0.55f, inset)
-            lineTo(width - inset - bend, inset)
-            lineTo(width - inset, inset + bend)
-            lineTo(width - inset, height * 0.6f)
-        }
-        val bottom = Path().apply {
-            moveTo(inset, height * 0.55f)
-            lineTo(inset, height - inset - bend)
-            lineTo(inset + bend, height - inset)
-            lineTo(width * 0.45f, height - inset)
-        }
-        tube(canvas, top, MAGENTA, unit)
-        tube(canvas, bottom, CYAN, unit)
+        canvas.drawHalo(width, 0f, unit * 70, MAGENTA, 26)
+        canvas.drawHalo(0f, height, unit * 70, CYAN, 20)
+        canvas.drawGlowPath(top(width, height, unit * 2.5f, unit * 9), MAGENTA, unit * 0.9f, unit * 9)
+        canvas.drawGlowPath(top(width, height, unit * 4.3f, unit * 8.4f), VIOLET, unit * 0.4f, unit * 4, strength = 0.7f)
+        canvas.drawGlowPath(bottom(width, height, unit * 2.5f, unit * 9), CYAN, unit * 0.9f, unit * 9)
+        canvas.drawGlowPath(bottom(width, height, unit * 4.3f, unit * 8.4f), VIOLET, unit * 0.4f, unit * 4, strength = 0.7f)
     }
 
-    private fun tube(canvas: Canvas, path: Path, color: Int, unit: Float) {
-        for ((strokeWidth, alpha) in LAYERS) {
-            val paint = fill(color, alpha).apply {
-                style = Paint.Style.STROKE
-                strokeCap = Paint.Cap.ROUND
-                strokeJoin = Paint.Join.ROUND
-                this.strokeWidth = strokeWidth * unit
-            }
-            canvas.drawPath(path, paint)
-        }
+    private fun top(width: Float, height: Float, inset: Float, bend: Float) = Path().apply {
+        moveTo(width * 0.55f + inset * 2, inset)
+        lineTo(width - inset - bend, inset)
+        lineTo(width - inset, inset + bend)
+        lineTo(width - inset, height * 0.6f - inset * 2)
+    }
+
+    private fun bottom(width: Float, height: Float, inset: Float, bend: Float) = Path().apply {
+        moveTo(inset, height * 0.62f + inset * 2)
+        lineTo(inset, height - inset - bend)
+        lineTo(inset + bend, height - inset)
+        lineTo(width * 0.45f - inset * 2, height - inset)
     }
 }
