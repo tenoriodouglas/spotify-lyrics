@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spotify_connecting">Conectando ao Spotify…</string>
+    <string name="spotify_not_installed">Instale o app do Spotify.</string>
+    <string name="spotify_install">Instalar Spotify</string>
+    <string name="spotify_not_logged_in">Entre na sua conta no app do Spotify.</string>
+    <string name="spotify_not_authorized">Autorize o Spotify no Auravox Lyrics do celular.</string>
+    <string name="spotify_offline">O Spotify precisa de internet para conectar.</string>
+    <string name="spotify_outdated">Atualize o app do Spotify.</string>
+    <string name="spotify_failed">Não foi possível conectar ao Spotify.</string>
+    <string name="spotify_no_response">O Spotify não respondeu. Abra-o no celular.</string>
+    <string name="spotify_authorize">Autorizar</string>
+    <string name="spotify_connect">Conectar</string>
+    <string name="spotify_open">Abrir Spotify</string>
+    <string name="nothing_playing">Toque uma música no Spotify para ver a letra.</string>
+    <string name="lyrics_loading">Buscando a letra…</string>
+    <string name="lyrics_not_found">Letra não encontrada para esta música.</string>
+    <string name="lyrics_offline">Sem conexão. Tentando de novo…</string>
+    <string name="lyrics_instrumental">♪ Instrumental</string>
+    <string name="lyrics_not_a_song">Só músicas têm letra.</string>
+    <string name="sync_title">Sincronia</string>
+    <string name="sync_value">%1$+.1f s</string>
+    <string name="sync_hint">A letra atrasa no carro? Mova para a direita para adiantá-la.</string>
+    <string name="car_hint">No carro, abra o Auravox Lyrics no menu do Android Auto. Deixe a leitura para os passageiros.</string>
+    <string name="update_title">Atualização %1$s (%2$d)</string>
+    <string name="update_permission_message">Permita que o Auravox Lyrics instale apps para aplicar a atualização.</string>
+    <string name="update_allow">Permitir</string>
+    <string name="update_downloading">Baixando atualização…</string>
+    <string name="update_failed">O download falhou.</string>
+    <string name="update_retry">Tentar de novo</string>
+    <string name="update_later">Depois</string>
+</resources>
