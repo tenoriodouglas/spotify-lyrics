@@ -30,4 +30,9 @@
     <string name="update_failed">The download failed.</string>
     <string name="update_retry">Retry</string>
     <string name="update_later">Later</string>
+    <string name="theme_midnight">Midnight</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_disco">Disco</string>
+    <string name="theme_eighties">80s</string>
+    <string name="theme_16bit">16-bit</string>
 </resources>

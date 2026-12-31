@@ -6,16 +6,19 @@ import android.view.Surface
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
 import com.auravox.lyrics.session.LyricsFrame
+import com.auravox.lyrics.theme.LyricsTheme
 
-/** Draws the latest frame on the car display whenever the frame or the usable area changes. */
+/** Draws the latest frame on the car display whenever the frame, the theme or the usable area changes. */
 class LyricsSurface(private val painter: LyricsPainter) : SurfaceCallback {
     private var surface: Surface? = null
     private val stableArea = Rect()
     private val visibleArea = Rect()
     private var frame: LyricsFrame = LyricsFrame.Connecting
+    private var theme = LyricsTheme.DEFAULT
 
-    fun show(frame: LyricsFrame) {
+    fun show(frame: LyricsFrame, theme: LyricsTheme) {
         this.frame = frame
+        this.theme = theme
         draw()
     }
 
@@ -45,7 +48,7 @@ class LyricsSurface(private val painter: LyricsPainter) : SurfaceCallback {
             try {
                 // The stable area ignores the buttons that come and go, so the text does not jump.
                 val area = sequenceOf(stableArea, visibleArea).firstOrNull { !it.isEmpty } ?: Rect(0, 0, canvas.width, canvas.height)
-                painter.draw(canvas, area, frame)
+                painter.draw(canvas, area, frame, theme)
             } finally {
                 target.unlockCanvasAndPost(canvas)
             }

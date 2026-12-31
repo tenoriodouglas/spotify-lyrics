@@ -29,4 +29,9 @@
     <string name="update_failed">O download falhou.</string>
     <string name="update_retry">Tentar de novo</string>
     <string name="update_later">Depois</string>
+    <string name="theme_midnight">Meia-noite</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_disco">Discoteca</string>
+    <string name="theme_eighties">Anos 80</string>
+    <string name="theme_16bit">16 bits</string>
 </resources>

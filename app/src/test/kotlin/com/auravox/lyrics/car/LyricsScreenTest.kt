@@ -18,13 +18,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class LyricsScreenTest {
     @Test
-    fun disconnectedScreenOffersRetry() {
+    fun disconnectedScreenOffersRetryAndThemes() {
         val app = ApplicationProvider.getApplicationContext<LyricsApplication>()
         val session = LyricsSession(app.container)
         val controller = SessionController(session, TestCarContext.createCarContext(app), Intent())
         controller.moveToState(Lifecycle.State.RESUMED)
         val template: Template = session.onCreateScreen(Intent()).onGetTemplate()
-        assertEquals(1, (template as NavigationTemplate).actionStrip?.actions?.size)
+        assertEquals(2, (template as NavigationTemplate).actionStrip?.actions?.size)
         controller.moveToState(Lifecycle.State.DESTROYED)
     }
 }

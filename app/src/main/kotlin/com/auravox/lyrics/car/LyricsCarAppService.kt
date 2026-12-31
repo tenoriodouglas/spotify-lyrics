@@ -34,5 +34,10 @@ class LyricsSession(private val container: AppContainer) : Session() {
         })
     }
 
-    override fun onCreateScreen(intent: Intent): Screen = LyricsScreen(carContext, container.controller.frames, container.spotify)
+    override fun onCreateScreen(intent: Intent): Screen = LyricsScreen(
+        carContext,
+        container.controller.frames,
+        container.spotify,
+        container.settings
+    )
 }

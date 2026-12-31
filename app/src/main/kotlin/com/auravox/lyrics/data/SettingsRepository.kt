@@ -2,6 +2,7 @@ package com.auravox.lyrics.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.auravox.lyrics.theme.LyricsTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +15,16 @@ class SettingsRepository(context: Context) {
     /** Positive values show each line earlier, negative values later. */
     val syncOffsetMs: StateFlow<Long> = _syncOffsetMs.asStateFlow()
 
+    private val _theme = MutableStateFlow(LyricsTheme.byName(prefs.getString(KEY_THEME, null)))
+
+    /** Look of both the phone and the car screens. */
+    val theme: StateFlow<LyricsTheme> = _theme.asStateFlow()
+
+    fun setTheme(value: LyricsTheme) {
+        _theme.value = value
+        prefs.edit { putString(KEY_THEME, value.name) }
+    }
+
     fun setSyncOffset(valueMs: Long) {
         val value = valueMs.coerceIn(SYNC_OFFSET_RANGE)
         _syncOffsetMs.value = value
@@ -22,6 +33,7 @@ class SettingsRepository(context: Context) {
 
     companion object {
         val SYNC_OFFSET_RANGE = -3_000L..3_000L
+        private const val KEY_THEME = "theme"
         private const val KEY_SYNC_OFFSET = "sync_offset_ms"
     }
 }

@@ -2,30 +2,37 @@ package com.auravox.lyrics.car
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Rect
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
-import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.withTranslation
 import com.auravox.lyrics.session.LyricsFrame
 import com.auravox.lyrics.session.message
 import com.auravox.lyrics.session.track
 import com.auravox.lyrics.spotify.SpotifyTrack
-import com.auravox.lyrics.ui.theme.LyricsColors
+import com.auravox.lyrics.theme.LyricsTheme
+import com.auravox.lyrics.theme.TextEffect
 import kotlin.math.min
 
 /** Draws one frame: the song on top, the current line large and a few neighbours dimmed for a quick glance. */
 class LyricsPainter(private val context: Context) {
-    private val current = paint(LyricsColors.OnSurface.toArgb(), bold = true)
-    private val upcoming = paint(LyricsColors.Muted.toArgb(), bold = false)
-    private val past = paint(LyricsColors.Faded.toArgb(), bold = false)
-    private val title = paint(LyricsColors.Accent.toArgb(), bold = true)
+    private var theme = LyricsTheme.DEFAULT
+    private var styles = Styles(theme)
 
-    fun draw(canvas: Canvas, area: Rect, frame: LyricsFrame) {
-        canvas.drawColor(LyricsColors.Background.toArgb())
+    fun draw(canvas: Canvas, area: Rect, frame: LyricsFrame, theme: LyricsTheme) {
+        if (theme != this.theme) {
+            this.theme = theme
+            styles = Styles(theme)
+        }
+        canvas.drawColor(theme.palette.background)
+        // Scenery fills the display; only the text has to avoid the host's controls.
+        theme.backdrop.draw(canvas, canvas.width.toFloat(), canvas.height.toFloat())
         if (area.isEmpty) return
         // Sizes follow the display, from small screens to ultrawide ones.
         val unit = min(area.height() / 100f, area.width() / 160f)
@@ -41,7 +48,7 @@ class LyricsPainter(private val context: Context) {
 
     /** Returns the height taken. */
     private fun drawHeader(canvas: Canvas, area: Rect, track: SpotifyTrack, unit: Float): Int {
-        title.textSize = unit * HEADER_SIZE
+        val title = styles.title.sized(unit * HEADER_SIZE)
         val text = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" · ")
         val layout = layout(text, title, area.width(), maxLines = 1)
         canvas.withTranslation(area.left.toFloat(), area.top.toFloat()) { layout.draw(this) }
@@ -49,19 +56,23 @@ class LyricsPainter(private val context: Context) {
     }
 
     private fun drawMessage(canvas: Canvas, area: Rect, text: String, unit: Float) {
-        upcoming.textSize = unit * MESSAGE_SIZE
-        val layout = layout(text, upcoming, area.width(), Int.MAX_VALUE)
+        val message = styles.upcoming.sized(unit * MESSAGE_SIZE)
+        val layout = layout(text, message, area.width(), Int.MAX_VALUE)
         val top = area.top + (area.height() - layout.height).coerceAtLeast(0) / 2f
         canvas.withTranslation(area.left.toFloat(), top) { layout.draw(this) }
     }
 
     private fun drawLines(canvas: Canvas, area: Rect, frame: LyricsFrame.Lines, unit: Float) {
         val gap = (unit * GAP).toInt()
-        upcoming.textSize = unit * LINE_SIZE
-        past.textSize = unit * LINE_SIZE
-        current.textSize = unit * if (frame.synced) CURRENT_SIZE else LINE_SIZE
+        val upcoming = styles.upcoming.sized(unit * LINE_SIZE)
+        val past = styles.past.sized(unit * LINE_SIZE)
+        val current = styles.current.sized(unit * if (frame.synced) CURRENT_SIZE else LINE_SIZE)
+        theme.palette.currentEnd?.let { end ->
+            current.shader = LinearGradient(0f, 0f, area.width().toFloat(), 0f, theme.palette.current, end, Shader.TileMode.CLAMP)
+        }
         canvas.save()
-        canvas.clipRect(area)
+        // Horizontally open, so the glow is not cut at the margin.
+        canvas.clipRect(0, area.top, canvas.width, area.bottom)
         // Room for one past line above the current one.
         val anchor = area.top + (unit * (LINE_SIZE * LINE_HEIGHT + GAP)).toInt()
         var y = anchor
@@ -93,9 +104,29 @@ class LyricsPainter(private val context: Context) {
             .setEllipsize(TextUtils.TruncateAt.END)
             .build()
 
-    private fun paint(color: Int, bold: Boolean) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
-        typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
+    /** Sets the size along with the glow, which is proportional to it. */
+    private fun Style.sized(size: Float): TextPaint = paint.apply {
+        textSize = size * theme.textScale
+        effect?.let { setShadowLayer((it.blur * size).coerceAtLeast(MIN_BLUR), it.offset * size, it.offset * size, it.color) }
+    }
+
+    private class Style(val paint: TextPaint, val effect: TextEffect? = null)
+
+    private inner class Styles(theme: LyricsTheme) {
+        // Themed fonts have a single weight; only the system one has a real bold.
+        private val custom = theme.font?.let { ResourcesCompat.getFont(context, it) }
+        private val regular = custom ?: Typeface.SANS_SERIF
+        private val bold = custom ?: Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+
+        val current = Style(paint(theme.palette.current, bold), theme.effect)
+        val upcoming = Style(paint(theme.palette.upcoming, regular))
+        val past = Style(paint(theme.palette.past, regular))
+        val title = Style(paint(theme.palette.accent, bold))
+
+        private fun paint(color: Int, typeface: Typeface) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            this.typeface = typeface
+        }
     }
 
     /** Text sizes and spacing, in hundredths of the display height. */
@@ -106,5 +137,8 @@ class LyricsPainter(private val context: Context) {
         const val CURRENT_SIZE = 12f
         const val LINE_HEIGHT = 1.2f
         const val GAP = 4f
+
+        /** A zero radius would turn the shadow off. */
+        const val MIN_BLUR = 0.01f
     }
 }

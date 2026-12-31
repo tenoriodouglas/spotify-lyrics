@@ -9,12 +9,17 @@ import com.auravox.lyrics.AppContainer
 import com.auravox.lyrics.data.SettingsRepository
 import com.auravox.lyrics.session.LyricsController
 import com.auravox.lyrics.spotify.SpotifyRemote
+import com.auravox.lyrics.theme.LyricsTheme
 
 /** State and actions of the phone screen. */
 class LyricsViewModel(controller: LyricsController, private val spotify: SpotifyRemote, private val settings: SettingsRepository) :
     ViewModel() {
     val frame = controller.frames
     val syncOffsetMs = settings.syncOffsetMs
+
+    val theme = settings.theme
+
+    fun setTheme(value: LyricsTheme) = settings.setTheme(value)
 
     fun setSyncOffset(valueMs: Long) = settings.setSyncOffset(valueMs)
 

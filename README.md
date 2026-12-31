@@ -7,6 +7,7 @@ Mostra na tela do Android Auto a letra sincronizada da música que está tocando
 - Letras do [LRCLIB](https://lrclib.net) (gratuito, sem chave), com cache para trechos sem sinal.
 - Sem letra sincronizada, o texto acompanha o progresso da música.
 - Botões de tocar/pausar e pular no carro. Maps ou Waze continuam guiando.
+- Temas noturnos (Neon, Discoteca, Anos 80, 16 bits e Meia-noite), trocáveis no celular ou no carro.
 - No celular: conexão com o Spotify, prévia da letra e ajuste de sincronia (±3 s).
 
 Detalhes técnicos: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -31,12 +32,7 @@ Depois, abra o app no celular e toque em **Autorizar**.
 ## Usar no carro
 
 O Android Auto só abre apps de tela instalados pela Play Store. "Fontes desconhecidas" não vale para esse tipo de app.
-Não é preciso publicar: a faixa de **teste interno** serve e não passa por revisão.
-
-1. Crie o app `com.auravox.lyrics` no Play Console e cadastre os secrets abaixo.
-2. Rode o workflow **Android CI/CD** (faixa `internal`, status `draft` no primeiro envio) ou crie uma tag `v*`.
-   Se a Play recusar o primeiro envio pela API, baixe o AAB do workflow e envie pelo Console.
-3. Instale pelo link de teste interno e abra **Auravox Lyrics** no menu do Android Auto.
+A faixa de **teste interno** serve e não passa por revisão. Passo a passo em [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
 
 O app usa a categoria de navegação, a única que libera a tela inteira para desenho. Isso serve para uso pessoal; a
 revisão de uma publicação aberta provavelmente recusaria.
@@ -62,8 +58,12 @@ Os testes gravam prévias das telas em `app/build/car-previews` e `app/build/pho
 | Evento | O que roda |
 |---|---|
 | Push / PR | formatação, testes, lint, APK debug |
-| Push na `main` | publica APK + `latest.json` na release `apk-latest` |
-| Tag `v*` / manual | AAB assinado e envio ao Google Play |
+| Push na `main` | publica APK + `latest.json` na release `apk-latest`; AAB assinado e envio ao teste interno da Play |
+| Tag `v*` / manual | AAB assinado e envio à faixa escolhida |
 
 Secrets do release: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON`.
-Sem eles o job é pulado com aviso.
+Sem eles o envio é pulado com aviso.
+
+## Licenças
+
+Fontes Righteous, Audiowide e Pixelify Sans sob a SIL Open Font License (`app/src/main/assets/licenses`).

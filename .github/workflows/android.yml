@@ -1,8 +1,9 @@
 name: Android CI/CD
 
 # - Every push/PR: format check, unit tests, lint, debug build.
-# - Push or manual run on main: debug APK + latest.json published to a rolling release (drives the in-app updater).
-# - Tag v* or manual run: signed AAB uploaded to Google Play (skipped with a warning when secrets are missing).
+# - Push on main: debug APK + latest.json published to a rolling release (drives the in-app updater).
+# - Push on main, tag v* or manual run: signed AAB uploaded to Google Play, internal testing by default
+#   (skipped with a warning when secrets are missing).
 on:
   push:
     branches: ["**"]
@@ -23,15 +24,16 @@ on:
         type: choice
         options: [internal, internalsharing, alpha, beta, production]
       status:
-        description: "Use 'draft' while the app has never been published on Play; 'completed' afterwards."
+        description: "Use 'draft' if Play only accepts drafts because the app setup is incomplete."
         required: true
-        default: draft
+        default: completed
         type: choice
         options: [draft, completed]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push must not interrupt a store upload.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   VERSION_CODE: ${{ github.run_number }}
@@ -129,7 +131,9 @@ jobs:
   deploy:
     name: Release to Google Play
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
@@ -201,7 +205,8 @@ jobs:
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           mappingFile: app/build/outputs/mapping/release/mapping.txt
           track: ${{ inputs.track || 'internal' }}
-          status: ${{ inputs.status || 'completed' }}
+          # Repository variable for the first uploads of an app Play still treats as a draft.
+          status: ${{ inputs.status || vars.PLAY_RELEASE_STATUS || 'completed' }}
 
       - name: Remove keystore
         if: always()
