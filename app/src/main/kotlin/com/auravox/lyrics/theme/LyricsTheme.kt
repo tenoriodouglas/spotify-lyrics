@@ -190,6 +190,8 @@ enum class LyricsTheme(
 
     fun next(): LyricsTheme = entries[(ordinal + 1) % entries.size]
 
+    fun previous(): LyricsTheme = entries[(ordinal + entries.size - 1) % entries.size]
+
     companion object {
         val DEFAULT = NEON
 

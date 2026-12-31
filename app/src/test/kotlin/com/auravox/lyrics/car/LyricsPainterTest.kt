@@ -9,6 +9,7 @@ import com.auravox.lyrics.TestData
 import com.auravox.lyrics.session.LyricsFrame
 import com.auravox.lyrics.theme.LyricsTheme
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,10 +39,11 @@ class LyricsPainterTest {
         height: Int,
         frame: LyricsFrame,
         area: Rect = Rect(0, 0, width, height),
-        theme: LyricsTheme = LyricsTheme.MIDNIGHT
+        theme: LyricsTheme = LyricsTheme.MIDNIGHT,
+        caption: String? = null
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        LyricsPainter(ApplicationProvider.getApplicationContext()).draw(Canvas(bitmap), area, frame, theme)
+        LyricsPainter(ApplicationProvider.getApplicationContext()).draw(Canvas(bitmap), area, CarPicture(frame, theme, caption))
         val folder = File("build/car-previews").apply { mkdirs() }
         File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return bitmap
@@ -82,6 +84,30 @@ class LyricsPainterTest {
         val plain = render("plain", 1280, 720, LyricsFrame.Lines(TestData.track, lines, focus = 1, synced = false))
         assertFalse("untimed lines must look alike", palette.past in plain.pixels())
         render("tiny", 40, 10, LyricsFrame.Connecting)
+    }
+
+    @Test
+    fun captionNamesTheSettingBeingChanged() {
+        val frame = LyricsFrame.Lines(TestData.track, lines, focus = 2, synced = true)
+        val surface = LyricsTheme.CYBERPUNK.palette.surface
+        val pixels = render("caption", 1280, 720, frame, theme = LyricsTheme.CYBERPUNK, caption = "Sincronia no carro: +0,2 s").pixels()
+        assertTrue(pixels.count { it == surface } > 1_000)
+    }
+
+    @Test
+    fun cachedSceneryFollowsThemeAndSize() {
+        val cache = CachedBackdrop()
+
+        fun scene(theme: LyricsTheme, width: Int): IntArray {
+            val bitmap = Bitmap.createBitmap(width, 300, Bitmap.Config.ARGB_8888)
+            cache.draw(Canvas(bitmap), theme)
+            return bitmap.pixels()
+        }
+        val neon = scene(LyricsTheme.NEON, 500)
+        assertTrue(neon.contentEquals(scene(LyricsTheme.NEON, 500)))
+        assertFalse(neon.contentEquals(scene(LyricsTheme.MIAMI, 500)))
+        assertEquals(600 * 300, scene(LyricsTheme.MIAMI, 600).size)
+        assertTrue(neon.contentEquals(scene(LyricsTheme.NEON, 500)))
     }
 
     /** The screen must not light the cabin at night. */

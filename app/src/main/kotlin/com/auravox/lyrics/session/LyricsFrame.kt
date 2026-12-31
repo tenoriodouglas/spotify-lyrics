@@ -71,7 +71,7 @@ object LyricsFrames {
         val index = lyrics.indexAt(position)
         val next = lyrics.lines.getOrNull(index + 1)?.startMs
         return TimedFrame(
-            LyricsFrame.Lines(track, lyrics.lines.map { it.text }, index, synced = true),
+            LyricsFrame.Lines(track, lyrics.texts, index, synced = true),
             next?.let { playback.delayFor(it - position) }
         )
     }

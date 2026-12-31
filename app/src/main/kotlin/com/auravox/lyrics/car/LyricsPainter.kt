@@ -3,6 +3,7 @@ package com.auravox.lyrics.car
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -27,14 +28,16 @@ class LyricsPainter(private val context: Context) {
     private var theme = LyricsTheme.DEFAULT
     private var styles = Styles(theme)
 
-    fun draw(canvas: Canvas, area: Rect, frame: LyricsFrame, theme: LyricsTheme) {
+    private val backdrop = CachedBackdrop()
+
+    fun draw(canvas: Canvas, area: Rect, picture: CarPicture) {
+        val (frame, theme, caption) = picture
         if (theme != this.theme) {
             this.theme = theme
             styles = Styles(theme)
         }
-        canvas.drawColor(theme.palette.background)
         // Scenery fills the display; only the text has to avoid the host's controls.
-        theme.backdrop.draw(canvas, canvas.width.toFloat(), canvas.height.toFloat())
+        backdrop.draw(canvas, theme)
         if (area.isEmpty) return
         // Sizes follow the display, from small screens to ultrawide ones.
         val unit = min(area.height() / 100f, area.width() / 160f)
@@ -46,6 +49,36 @@ class LyricsPainter(private val context: Context) {
             is LyricsFrame.Lines -> drawLines(canvas, content, frame, unit)
             else -> frame.message?.let { drawMessage(canvas, content, context.getString(it), unit) }
         }
+        caption?.let { drawCaption(canvas, content, it, unit) }
+    }
+
+    /** Frees the cached scenery while the car is not showing the app. */
+    fun release() = backdrop.clear()
+
+    /** Label of the setting being changed, over the bottom lines. */
+    private fun drawCaption(canvas: Canvas, area: Rect, text: String, unit: Float) {
+        val paint = styles.caption.apply { textSize = unit * CAPTION_SIZE }
+        val padding = unit * 3
+        val layout = layout(text, paint, (area.width() - padding * 2).toInt(), maxLines = 1)
+        val width = layout.getLineWidth(0) + padding * 2
+        val height = layout.height + padding * 1.4f
+        val left = area.centerX() - width / 2
+        val top = area.bottom - height
+        val radius = height / 2
+        canvas.drawRoundRect(left, top, left + width, area.bottom.toFloat(), radius, radius, styles.captionFill)
+        canvas.drawRoundRect(
+            left,
+            top,
+            left + width,
+            area.bottom.toFloat(),
+            radius,
+            radius,
+            styles.captionEdge.apply {
+                strokeWidth =
+                    unit * 0.4f
+            }
+        )
+        canvas.withTranslation(left + padding, top + padding * 0.7f) { layout.draw(this) }
     }
 
     /** Returns the height taken. */
@@ -136,6 +169,13 @@ class LyricsPainter(private val context: Context) {
         val past = paint(theme.palette.past, lyric ?: Typeface.SANS_SERIF)
         val title = paint(theme.palette.accent, theme.titleFont?.let { ResourcesCompat.getFont(context, it) } ?: bold)
 
+        val caption = paint(theme.palette.current, bold)
+        val captionFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.palette.surface }
+        val captionEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = theme.palette.accent
+            style = Paint.Style.STROKE
+        }
+
         private fun paint(color: Int, typeface: Typeface) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             this.color = color
             this.typeface = typeface
@@ -146,6 +186,7 @@ class LyricsPainter(private val context: Context) {
     private companion object {
         const val HEADER_SIZE = 5f
         const val MESSAGE_SIZE = 8f
+        const val CAPTION_SIZE = 7f
         const val LINE_SIZE = 8f
         const val CURRENT_SIZE = 12f
         const val LINE_HEIGHT = 1.2f

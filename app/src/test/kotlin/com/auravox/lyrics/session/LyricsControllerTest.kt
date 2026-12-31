@@ -25,8 +25,10 @@ class LyricsControllerTest {
 
     private fun TestScope.start(source: LyricsSource): LyricsController {
         val connected = MutableStateFlow<SpotifyConnection>(SpotifyConnection.Connected)
-        val controller = LyricsController(connected, playback, MutableStateFlow(0L), source, backgroundScope) { currentTime }
+        val controller =
+            LyricsController(connected, playback, MutableStateFlow(0L), MutableStateFlow(500L), source, backgroundScope) { currentTime }
         backgroundScope.launch { controller.frames.collect {} }
+        backgroundScope.launch { controller.carFrames.collect {} }
         runCurrent()
         return controller
     }
@@ -44,6 +46,20 @@ class LyricsControllerTest {
         assertEquals(0, controller.focus)
         advanceTimeBy(10_000)
         assertEquals(1, controller.focus)
+    }
+
+    @Test
+    fun carIsAheadOfThePhoneAndSharesTheLookup() = runTest {
+        var lookups = 0
+        playback.value = TestData.playing()
+        val controller = start {
+            lookups++
+            TestData.synced
+        }
+        advanceTimeBy(9_600)
+        assertEquals(-1, controller.focus)
+        assertEquals(0, (controller.carFrames.value as LyricsFrame.Lines).focus)
+        assertEquals(1, lookups)
     }
 
     @Test

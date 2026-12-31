@@ -33,5 +33,5 @@ class AppContainer(app: Application) {
     private val lyrics = LyricsRepository(LrcLibClient(UrlHttpClient()), LyricsCache(File(app.cacheDir, "lyrics")))
 
     /** Single source of what is shown, shared by the phone and the car screens. */
-    val controller = LyricsController(spotify.connection, spotify.playback, settings.syncOffsetMs, lyrics, scope)
+    val controller = LyricsController(spotify.connection, spotify.playback, settings.syncOffsetMs, settings.carOffsetMs, lyrics, scope)
 }

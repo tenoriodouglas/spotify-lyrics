@@ -25,6 +25,17 @@ class SettingsRepository(context: Context) {
         prefs.edit { putString(KEY_THEME, value.name) }
     }
 
+    private val _carOffsetMs = MutableStateFlow(prefs.getLong(KEY_CAR_OFFSET, DEFAULT_CAR_OFFSET_MS).coerceIn(SYNC_OFFSET_RANGE))
+
+    /** Added to [syncOffsetMs] in the car, whose display shows each image a little later than the phone. */
+    val carOffsetMs: StateFlow<Long> = _carOffsetMs.asStateFlow()
+
+    fun setCarOffset(valueMs: Long) {
+        val value = valueMs.coerceIn(SYNC_OFFSET_RANGE)
+        _carOffsetMs.value = value
+        prefs.edit { putLong(KEY_CAR_OFFSET, value) }
+    }
+
     fun setSyncOffset(valueMs: Long) {
         val value = valueMs.coerceIn(SYNC_OFFSET_RANGE)
         _syncOffsetMs.value = value
@@ -33,6 +44,8 @@ class SettingsRepository(context: Context) {
 
     companion object {
         val SYNC_OFFSET_RANGE = -3_000L..3_000L
+        const val DEFAULT_CAR_OFFSET_MS = 200L
+        private const val KEY_CAR_OFFSET = "car_offset_ms"
         private const val KEY_THEME = "theme"
         private const val KEY_SYNC_OFFSET = "sync_offset_ms"
     }
