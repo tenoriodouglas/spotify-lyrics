@@ -6,7 +6,7 @@ Mostra na tela do Android Auto a letra sincronizada da música que está tocando
 - Acompanha pausa, avanço, troca de música e velocidade em tempo real (Spotify App Remote).
 - Letras do [LRCLIB](https://lrclib.net) (gratuito, sem chave), com cache para trechos sem sinal.
 - Sem letra sincronizada, o texto acompanha o progresso da música.
-- Botões de tocar/pausar e pular no carro. Maps ou Waze continuam guiando.
+- No carro: botões de tocar/pausar, pular, tema e sincronia (com ajuste próprio do carro). Maps ou Waze continuam guiando.
 - Temas noturnos (Neon, Galáxia, Cyberpunk, Miami, Anos 80, Discoteca, 16 bits, Código e Meia-noite), trocáveis no celular ou no carro.
 - No celular: conexão com o Spotify, prévia da letra e ajuste de sincronia (±3 s).
 

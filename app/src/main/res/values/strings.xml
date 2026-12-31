@@ -43,4 +43,6 @@
     <string name="theme_cyberpunk">Cyberpunk</string>
     <string name="theme_miami">Miami</string>
     <string name="theme_code">Code</string>
+    <string name="car_theme">%1$s · %2$d of %3$d</string>
+    <string name="car_timing">Timing in the car: %1$+.1f s</string>
 </resources>
