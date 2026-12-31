@@ -20,7 +20,7 @@
     <string name="lyrics_not_a_song">Só músicas têm letra.</string>
     <string name="sync_title">Sincronia</string>
     <string name="sync_value">%1$+.1f s</string>
-    <string name="sync_hint">A letra atrasa no carro? Mova para a direita para adiantá-la.</string>
+    <string name="sync_hint">O app confere a sincronia com o Spotify sozinho. Ajuste aqui só se a letra ainda ficar adiantada ou atrasada.</string>
     <string name="car_hint">No carro, abra o Auravox Lyrics no menu do Android Auto. Deixe a leitura para os passageiros.</string>
     <string name="update_title">Atualização %1$s (%2$d)</string>
     <string name="update_permission_message">Permita que o Auravox Lyrics instale apps para aplicar a atualização.</string>
@@ -34,4 +34,8 @@
     <string name="theme_disco">Discoteca</string>
     <string name="theme_eighties">Anos 80</string>
     <string name="theme_16bit">16 bits</string>
+    <string name="theme_title">Temas</string>
+    <string name="sync_reset">Zerar</string>
+    <string name="sync_later">Atrasar</string>
+    <string name="sync_earlier">Adiantar</string>
 </resources>

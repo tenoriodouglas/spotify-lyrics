@@ -24,6 +24,8 @@ keytool -genkeypair -v -keystore upload-keystore.jks -alias upload -keyalg RSA -
 No painel do Spotify, cadastre o pacote `com.auravox.lyrics` com o SHA-1 da **chave de assinatura do app** (Play
 Console → *Integridade do app*). A Play assina o app de novo, então não use o SHA-1 da chave de upload.
 
+Ela pode usar mais de uma chave. Se o Spotify recusar o app, cadastre todos os SHA-1 mostrados na tela de erro do app.
+
 ## 4. Envio automático
 
 1. No Google Cloud, ative a **Google Play Android Developer API** e crie uma conta de serviço com chave JSON. Uma conta

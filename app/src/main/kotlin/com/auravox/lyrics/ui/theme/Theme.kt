@@ -9,6 +9,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import com.auravox.lyrics.theme.LyricsTheme
 
+val LyricsTheme.fontFamily: FontFamily get() = font?.let { FontFamily(Font(it)) } ?: FontFamily.Default
+
 /** Applies [theme] to Material components; titles and lyrics take its font, small text stays plain. */
 @Composable
 fun AuravoxLyricsTheme(theme: LyricsTheme, content: @Composable () -> Unit) {
@@ -17,7 +19,7 @@ fun AuravoxLyricsTheme(theme: LyricsTheme, content: @Composable () -> Unit) {
         primary = Color(palette.accent),
         onPrimary = Color(palette.background),
         secondary = Color(palette.accent),
-        secondaryContainer = Color(palette.accent).copy(alpha = 0.25f),
+        secondaryContainer = Color(palette.accent).copy(alpha = 0.2f),
         onSecondaryContainer = Color(palette.accent),
         background = Color(palette.background),
         surface = Color(palette.surface),
@@ -29,7 +31,7 @@ fun AuravoxLyricsTheme(theme: LyricsTheme, content: @Composable () -> Unit) {
         onSurface = Color(0xFFECEAF4),
         onSurfaceVariant = Color(palette.upcoming)
     )
-    val family = theme.font?.let { FontFamily(Font(it)) } ?: FontFamily.Default
+    val family = theme.fontFamily
     val base = Typography()
     val typography = Typography(
         titleLarge = base.titleLarge.copy(fontFamily = family),

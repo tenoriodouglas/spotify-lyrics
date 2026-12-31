@@ -35,6 +35,8 @@ class SpotifyRemote(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var remote: SpotifyAppRemote? = null
     private var playerSubscription: Subscription<PlayerState>? = null
+    private val sync = PlaybackSync()
+    private var syncJob: Job? = null
     private var retryJob: Job? = null
     private var retryDelayMs = RETRY_MIN_MS
     private var users = 0
@@ -155,12 +157,43 @@ class SpotifyRemote(private val context: Context) {
     private fun clearRemote() {
         playerSubscription?.cancel()
         playerSubscription = null
+        syncJob?.cancel()
         remote = null
         _playback.value = SpotifyPlayback.NONE
     }
 
     private fun onPlayerState(state: PlayerState) {
-        _playback.value = state.toPlayback(SystemClock.elapsedRealtime())
+        val playback = state.toPlayback(SystemClock.elapsedRealtime())
+        sync.onReported(playback)
+        _playback.value = playback
+        watchSync()
+    }
+
+    /** Keeps checking the position with Spotify: soon after a change, when it is least reliable, then regularly. */
+    private fun watchSync() {
+        syncJob?.cancel()
+        syncJob = scope.launch {
+            delay(SYNC_FIRST_MS)
+            while (true) {
+                checkSync()
+                delay(if (_playback.value.paused) SYNC_PAUSED_MS else SYNC_INTERVAL_MS)
+            }
+        }
+    }
+
+    private fun checkSync() {
+        val r = remote ?: return
+        val shown = _playback.value
+        val askedMs = SystemClock.elapsedRealtime()
+        r.playerApi.playerState
+            .setResultCallback { state ->
+                // Something newer arrived while waiting for the answer.
+                if (r !== remote || shown !== _playback.value) return@setResultCallback
+                val nowMs = SystemClock.elapsedRealtime()
+                // Spotify read the position about halfway through the round trip.
+                sync.correction(shown, state.toPlayback((askedMs + nowMs) / 2), nowMs)?.let { _playback.value = it }
+            }
+            .setErrorCallback { e -> Log.w(TAG, "sync check failed", e) }
     }
 
     // ---- commands (ignored while disconnected) ----
@@ -177,6 +210,9 @@ class SpotifyRemote(private val context: Context) {
     private companion object {
         const val TAG = "SpotifyRemote"
         val TRANSIENT = setOf(SpotifyError.FAILED, SpotifyError.OFFLINE, SpotifyError.NO_RESPONSE)
+        const val SYNC_FIRST_MS = 1_000L
+        const val SYNC_INTERVAL_MS = 5_000L
+        const val SYNC_PAUSED_MS = 15_000L
         const val RETRY_MIN_MS = 3_000L
         const val RETRY_MAX_MS = 30_000L
         const val IDLE_DISCONNECT_MS = 5_000L
