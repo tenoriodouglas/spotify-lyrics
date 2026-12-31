@@ -7,7 +7,7 @@ Mostra na tela do Android Auto a letra sincronizada da música que está tocando
 - Letras do [LRCLIB](https://lrclib.net) (gratuito, sem chave), com cache para trechos sem sinal.
 - Sem letra sincronizada, o texto acompanha o progresso da música.
 - Botões de tocar/pausar e pular no carro. Maps ou Waze continuam guiando.
-- Temas noturnos (Neon, Discoteca, Anos 80, 16 bits e Meia-noite), trocáveis no celular ou no carro.
+- Temas noturnos (Neon, Galáxia, Cyberpunk, Miami, Anos 80, Discoteca, 16 bits, Código e Meia-noite), trocáveis no celular ou no carro.
 - No celular: conexão com o Spotify, prévia da letra e ajuste de sincronia (±3 s).
 
 Detalhes técnicos: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -66,4 +66,4 @@ Sem eles o envio é pulado com aviso.
 
 ## Licenças
 
-Fontes Righteous, Audiowide e Pixelify Sans sob a SIL Open Font License (`app/src/main/assets/licenses`).
+Fontes dos temas sob a SIL Open Font License (`app/src/main/assets/licenses`).

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.auravox.lyrics.R
 import com.auravox.lyrics.session.LyricsFrame
@@ -57,6 +58,7 @@ import com.auravox.lyrics.spotify.AppIdentity
 import com.auravox.lyrics.spotify.SpotifyError
 import com.auravox.lyrics.spotify.SpotifyTrack
 import com.auravox.lyrics.theme.LyricsTheme
+import com.auravox.lyrics.ui.theme.lyricFamily
 
 private const val SPOTIFY_PACKAGE = "com.spotify.music"
 
@@ -127,6 +129,7 @@ private fun NowPlaying(track: SpotifyTrack) {
 private fun LyricsList(frame: LyricsFrame.Lines, theme: LyricsTheme) {
     val palette = theme.palette
     val list = rememberLazyListState()
+    val style = MaterialTheme.typography.titleLarge.copy(fontFamily = theme.lyricFamily, lineHeight = 30.sp)
     // Keeps two past lines in view above the current one.
     LaunchedEffect(frame.track.uri, frame.focus) { list.animateScrollToItem((frame.focus - 2).coerceAtLeast(0)) }
     LazyColumn(
@@ -139,12 +142,12 @@ private fun LyricsList(frame: LyricsFrame.Lines, theme: LyricsTheme) {
             val active = !frame.synced || index == frame.focus
             Text(
                 line.ifBlank { "♪" },
-                style = if (active) lyricStyle(theme) else MaterialTheme.typography.titleLarge,
+                style = if (active) lyricStyle(theme, style) else style,
                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                 color = when {
+                    // Keeps the gradient of the style.
                     active -> Color.Unspecified
 
-                    // keeps the gradient of the style
                     index < frame.focus -> Color(palette.past)
 
                     else -> Color(palette.upcoming)
@@ -164,7 +167,7 @@ private fun Modifier.fadeBottom(): Modifier = graphicsLayer(compositingStrategy 
 
 /** Current line with the same gradient and glow as in the car. */
 @Composable
-internal fun lyricStyle(theme: LyricsTheme, style: TextStyle = MaterialTheme.typography.titleLarge): TextStyle {
+internal fun lyricStyle(theme: LyricsTheme, style: TextStyle): TextStyle {
     val palette = theme.palette
     val size = with(LocalDensity.current) { style.fontSize.toPx() }
     val shadow = theme.effect?.let { Shadow(Color(it.color), Offset(it.offset * size, it.offset * size), it.blur * size) }

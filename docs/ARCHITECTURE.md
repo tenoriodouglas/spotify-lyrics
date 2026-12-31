@@ -34,6 +34,7 @@ SettingsRepository (ajuste de sincronia) ─────────────
 | Letra marcada com a música da busca | trocar de faixa nunca mostra a letra anterior |
 | Falhas transitórias tentam de novo sozinhas | sem toque do motorista, e o sinal oscila na estrada |
 | Texto na área estável da tela | os botões aparecem e somem sem a letra pular |
+| Fonte decorativa só nos títulos; letra sempre em fonte legível | leitura rápida; testes exigem contraste mínimo em cada tema |
 | Temas desenhados em `Canvas`, parados e quase pretos | mesmo código nos dois ambientes, sem distrair nem iluminar o carro; um teste limita o brilho médio |
 | Auto-atualização desligada se a Play instalou | trocar a origem da instalação tiraria o app do Android Auto |
 
