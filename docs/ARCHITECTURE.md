@@ -14,6 +14,7 @@ SettingsRepository (ajuste de sincronia) ─────────────
 | `lyrics/` | modelos, parser LRC, cliente LRCLIB e cache |
 | `session/` | `LyricsController` e `LyricsFrames`: do estado + tempo para o que aparece na tela |
 | `car/` | serviço do Android Auto, tela e desenho |
+| `theme/` | temas (cores, fonte, brilho) e cenários, desenhados igual no carro e no celular |
 | `ui/` | tela do celular (Compose, MVVM) |
 | `update/` | auto-atualização da APK de teste |
 
@@ -32,6 +33,7 @@ SettingsRepository (ajuste de sincronia) ─────────────
 | Letra marcada com a música da busca | trocar de faixa nunca mostra a letra anterior |
 | Falhas transitórias tentam de novo sozinhas | sem toque do motorista, e o sinal oscila na estrada |
 | Texto na área estável da tela | os botões aparecem e somem sem a letra pular |
+| Temas desenhados em `Canvas`, parados e quase pretos | mesmo código nos dois ambientes, sem distrair nem iluminar o carro; um teste limita o brilho médio |
 | Auto-atualização desligada se a Play instalou | trocar a origem da instalação tiraria o app do Android Auto |
 
 ## Garantias testadas

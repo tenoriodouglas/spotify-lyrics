@@ -27,12 +27,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         viewModel = LyricsViewModel.provide(this, container)
         setContent {
-            AuravoxLyricsTheme {
+            val theme by viewModel.theme.collectAsStateWithLifecycle()
+            AuravoxLyricsTheme(theme) {
                 val frame by viewModel.frame.collectAsStateWithLifecycle()
                 val syncOffsetMs by viewModel.syncOffsetMs.collectAsStateWithLifecycle()
                 LyricsHomeScreen(
+                    theme = theme,
                     frame = frame,
                     syncOffsetMs = syncOffsetMs,
+                    onTheme = viewModel::setTheme,
                     onSyncOffset = viewModel::setSyncOffset,
                     onConnect = viewModel::connect,
                     onAuthorize = { spotifyConsent.launch(SpotifyAuth.intent(this)) }

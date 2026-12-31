@@ -3,11 +3,11 @@ package com.auravox.lyrics.car
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
-import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
 import com.auravox.lyrics.TestData
 import com.auravox.lyrics.session.LyricsFrame
-import com.auravox.lyrics.ui.theme.LyricsColors
+import com.auravox.lyrics.theme.LyricsTheme
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "pt")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LyricsPainterTest {
+    private val palette = LyricsTheme.MIDNIGHT.palette
     private val lines = listOf(
         "The first placeholder line",
         "A line that has already been sung",
@@ -32,9 +33,16 @@ class LyricsPainterTest {
         "And then the last one"
     )
 
-    private fun render(name: String, width: Int, height: Int, frame: LyricsFrame, area: Rect = Rect(0, 0, width, height)): Bitmap {
+    private fun render(
+        name: String,
+        width: Int,
+        height: Int,
+        frame: LyricsFrame,
+        area: Rect = Rect(0, 0, width, height),
+        theme: LyricsTheme = LyricsTheme.MIDNIGHT
+    ): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        LyricsPainter(ApplicationProvider.getApplicationContext()).draw(Canvas(bitmap), area, frame)
+        LyricsPainter(ApplicationProvider.getApplicationContext()).draw(Canvas(bitmap), area, frame, theme)
         val folder = File("build/car-previews").apply { mkdirs() }
         File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return bitmap
@@ -47,8 +55,8 @@ class LyricsPainterTest {
         val frame = LyricsFrame.Lines(TestData.track, lines, focus = 2, synced = true)
         for ((width, height) in listOf(800 to 480, 1280 to 720, 1920 to 720, 720 to 1280)) {
             val pixels = render("synced-${width}x$height", width, height, frame).pixels()
-            for (color in listOf(LyricsColors.OnSurface, LyricsColors.Muted, LyricsColors.Faded, LyricsColors.Accent)) {
-                assertTrue("missing color on ${width}x$height", color.toArgb() in pixels)
+            for (color in with(palette) { listOf(current, upcoming, past, accent) }) {
+                assertTrue("missing color on ${width}x$height", color in pixels)
             }
         }
     }
@@ -58,7 +66,7 @@ class LyricsPainterTest {
         val area = Rect(300, 80, 1200, 680)
         val frame = LyricsFrame.Lines(TestData.track, lines, focus = 2, synced = true)
         val bitmap = render("inset", 1280, 720, frame, area)
-        val background = LyricsColors.Background.toArgb()
+        val background = palette.background
         for (y in 0 until bitmap.height) {
             for (x in 0 until bitmap.width) {
                 if (!area.contains(x, y)) assertEquals("pixel $x,$y", background, bitmap.getPixel(x, y))
@@ -68,12 +76,39 @@ class LyricsPainterTest {
 
     @Test
     fun edgeCasesRender() {
-        val text = LyricsColors.Muted.toArgb()
+        val text = palette.upcoming
         val notice = LyricsFrame.Notice(TestData.track, LyricsFrame.Notice.Reason.NOT_FOUND)
         assertTrue(text in render("not-found", 1280, 720, notice).pixels())
         assertTrue(text in render("intro", 1280, 720, LyricsFrame.Lines(TestData.track, lines, focus = -1, synced = true)).pixels())
         val plain = render("plain", 1280, 720, LyricsFrame.Lines(TestData.track, lines, focus = 1, synced = false))
-        assertFalse("untimed lines must look alike", LyricsColors.Faded.toArgb() in plain.pixels())
+        assertFalse("untimed lines must look alike", palette.past in plain.pixels())
         render("tiny", 40, 10, LyricsFrame.Connecting)
+    }
+
+    /** The screen must not light the cabin at night. */
+    @Test
+    fun everyThemeStaysDark() {
+        val frame = LyricsFrame.Lines(TestData.track, lines, focus = 2, synced = true)
+        val brightest = LyricsTheme.entries.associateWith { theme ->
+            val pixels = render("theme-${theme.name.lowercase()}", 1280, 720, frame, theme = theme).pixels()
+            pixels.sumOf { ColorUtils.calculateLuminance(it) } / pixels.size
+        }.maxBy { it.value }
+        assertTrue("too bright: $brightest", brightest.value < MAX_LUMINANCE)
+    }
+
+    @Test
+    fun textIsReadableOnEveryTheme() {
+        for (theme in LyricsTheme.entries) {
+            val palette = theme.palette
+            for (color in listOfNotNull(palette.current, palette.currentEnd, palette.upcoming, palette.accent)) {
+                val contrast = ColorUtils.calculateContrast(color, palette.background)
+                assertTrue("$theme ${Integer.toHexString(color)}: $contrast", contrast >= 4.5)
+            }
+        }
+    }
+
+    private companion object {
+        /** Average of the whole screen, text included; plain white would be 1. */
+        const val MAX_LUMINANCE = 0.08
     }
 }

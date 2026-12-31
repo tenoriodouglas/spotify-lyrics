@@ -3,6 +3,7 @@ package com.auravox.lyrics.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,23 +11,39 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,8 +56,8 @@ import com.auravox.lyrics.session.message
 import com.auravox.lyrics.session.track
 import com.auravox.lyrics.spotify.SpotifyError
 import com.auravox.lyrics.spotify.SpotifyTrack
+import com.auravox.lyrics.theme.LyricsTheme
 import com.auravox.lyrics.ui.components.SectionCard
-import com.auravox.lyrics.ui.theme.LyricsColors
 import kotlin.math.roundToLong
 
 private const val SPOTIFY_PACKAGE = "com.spotify.music"
@@ -49,16 +66,37 @@ private const val OFFSET_STEP_MS = 100L
 /** Phone companion: connects Spotify, previews what the car shows and adjusts the timing. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LyricsHomeScreen(frame: LyricsFrame, syncOffsetMs: Long, onSyncOffset: (Long) -> Unit, onConnect: () -> Unit, onAuthorize: () -> Unit) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
+fun LyricsHomeScreen(
+    theme: LyricsTheme,
+    frame: LyricsFrame,
+    syncOffsetMs: Long,
+    onTheme: (LyricsTheme) -> Unit,
+    onSyncOffset: (Long) -> Unit,
+    onConnect: () -> Unit,
+    onAuthorize: () -> Unit
+) {
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+            )
+        },
+        modifier = Modifier.background(Color(theme.palette.background)).drawBehind {
+            drawIntoCanvas { theme.backdrop.draw(it.nativeCanvas, size.width, size.height) }
+        }
+    ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             frame.track?.let { NowPlaying(it) }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (frame is LyricsFrame.Lines) LyricsList(frame) else StatusMessage(frame, onConnect, onAuthorize)
+                if (frame is LyricsFrame.Lines) LyricsList(frame, theme) else StatusMessage(frame, onConnect, onAuthorize)
             }
+            ThemePicker(theme, onTheme)
             SyncCard(syncOffsetMs, onSyncOffset)
             Text(
                 stringResource(R.string.car_hint),
@@ -85,7 +123,8 @@ private fun NowPlaying(track: SpotifyTrack) {
 }
 
 @Composable
-private fun LyricsList(frame: LyricsFrame.Lines) {
+private fun LyricsList(frame: LyricsFrame.Lines, theme: LyricsTheme) {
+    val palette = theme.palette
     val list = rememberLazyListState()
     // Keeps two past lines in view above the current one.
     LaunchedEffect(frame.track.uri, frame.focus) { list.animateScrollToItem((frame.focus - 2).coerceAtLeast(0)) }
@@ -94,13 +133,42 @@ private fun LyricsList(frame: LyricsFrame.Lines) {
             val active = !frame.synced || index == frame.focus
             Text(
                 line.ifBlank { "♪" },
-                style = MaterialTheme.typography.titleLarge,
+                style = if (active) activeStyle(theme) else MaterialTheme.typography.titleLarge,
                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                 color = when {
-                    active -> LyricsColors.OnSurface
-                    index < frame.focus -> LyricsColors.Faded
-                    else -> LyricsColors.Muted
+                    active -> Color.Unspecified
+
+                    // keeps the gradient of the style
+                    index < frame.focus -> Color(palette.past)
+
+                    else -> Color(palette.upcoming)
                 }
+            )
+        }
+    }
+}
+
+/** Current line with the same gradient and glow as in the car. */
+@Composable
+private fun activeStyle(theme: LyricsTheme): TextStyle {
+    val palette = theme.palette
+    val style = MaterialTheme.typography.titleLarge
+    val size = with(LocalDensity.current) { style.fontSize.toPx() }
+    val shadow = theme.effect?.let { Shadow(Color(it.color), Offset(it.offset * size, it.offset * size), it.blur * size) }
+    val brush = Brush.horizontalGradient(listOf(Color(palette.current), Color(palette.currentEnd ?: palette.current)))
+    return style.copy(brush = brush, shadow = shadow)
+}
+
+@Composable
+private fun ThemePicker(selected: LyricsTheme, onSelect: (LyricsTheme) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(LyricsTheme.entries) { theme ->
+            FilterChip(
+                selected = theme == selected,
+                onClick = { onSelect(theme) },
+                label = { Text(stringResource(theme.label)) },
+                leadingIcon = { Box(Modifier.size(12.dp).background(Color(theme.palette.accent), CircleShape)) },
+                colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         }
     }

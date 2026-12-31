@@ -1,37 +1,39 @@
 package com.auravox.lyrics.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import com.auravox.lyrics.theme.LyricsTheme
 
-/** Always dark: comfortable at night and consistent with the car screen. */
-object LyricsColors {
-    val Accent = Color(0xFF7C5CFF)
-    val Ok = Color(0xFF3DDC97)
-    val Warn = Color(0xFFFFB020)
-    val Background = Color(0xFF0E0D14)
-    val Surface = Color(0xFF1A1825)
-    val SurfaceHigh = Color(0xFF252233)
-    val OnSurface = Color(0xFFECEAF4)
-    val Muted = Color(0xFF9A96AD)
-    val Faded = Color(0xFF5E5A70)
-}
-
-private val scheme = darkColorScheme(
-    primary = LyricsColors.Accent,
-    onPrimary = Color.White,
-    secondary = LyricsColors.Ok,
-    error = LyricsColors.Warn,
-    background = LyricsColors.Background,
-    surface = LyricsColors.Surface,
-    surfaceVariant = LyricsColors.SurfaceHigh,
-    surfaceContainer = LyricsColors.Surface,
-    surfaceContainerHigh = LyricsColors.SurfaceHigh,
-    onBackground = LyricsColors.OnSurface,
-    onSurface = LyricsColors.OnSurface,
-    onSurfaceVariant = LyricsColors.Muted
-)
-
+/** Applies [theme] to Material components; titles and lyrics take its font, small text stays plain. */
 @Composable
-fun AuravoxLyricsTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = scheme, content = content)
+fun AuravoxLyricsTheme(theme: LyricsTheme, content: @Composable () -> Unit) {
+    val palette = theme.palette
+    val scheme = darkColorScheme(
+        primary = Color(palette.accent),
+        onPrimary = Color(palette.background),
+        secondary = Color(palette.accent),
+        secondaryContainer = Color(palette.accent).copy(alpha = 0.25f),
+        onSecondaryContainer = Color(palette.accent),
+        background = Color(palette.background),
+        surface = Color(palette.surface),
+        surfaceVariant = Color(palette.surface),
+        surfaceContainer = Color(palette.surface),
+        surfaceContainerHigh = Color(palette.surface),
+        surfaceContainerHighest = Color(palette.surface),
+        onBackground = Color(0xFFECEAF4),
+        onSurface = Color(0xFFECEAF4),
+        onSurfaceVariant = Color(palette.upcoming)
+    )
+    val family = theme.font?.let { FontFamily(Font(it)) } ?: FontFamily.Default
+    val base = Typography()
+    val typography = Typography(
+        titleLarge = base.titleLarge.copy(fontFamily = family),
+        titleSmall = base.titleSmall.copy(fontFamily = family)
+    )
+    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+}
