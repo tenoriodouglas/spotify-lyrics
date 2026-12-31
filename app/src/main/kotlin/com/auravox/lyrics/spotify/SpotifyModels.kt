@@ -8,7 +8,8 @@ sealed interface SpotifyConnection {
 
     data object Connected : SpotifyConnection
 
-    data class Failed(val error: SpotifyError) : SpotifyConnection
+    /** [detail] is the raw reason given by Spotify, for troubleshooting. */
+    data class Failed(val error: SpotifyError, val detail: String? = null) : SpotifyConnection
 }
 
 /** Why Spotify is not connected; [NO_RESPONSE] is a connection attempt that timed out. */

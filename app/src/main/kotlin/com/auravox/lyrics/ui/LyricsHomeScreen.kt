@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -31,6 +32,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -54,6 +56,7 @@ import com.auravox.lyrics.data.SettingsRepository
 import com.auravox.lyrics.session.LyricsFrame
 import com.auravox.lyrics.session.message
 import com.auravox.lyrics.session.track
+import com.auravox.lyrics.spotify.AppIdentity
 import com.auravox.lyrics.spotify.SpotifyError
 import com.auravox.lyrics.spotify.SpotifyTrack
 import com.auravox.lyrics.theme.LyricsTheme
@@ -62,6 +65,9 @@ import kotlin.math.roundToLong
 
 private const val SPOTIFY_PACKAGE = "com.spotify.music"
 private const val OFFSET_STEP_MS = 100L
+
+/** Problems a wrong dashboard registration can cause. */
+private val REGISTRATION_ERRORS = setOf(SpotifyError.NOT_AUTHORIZED, SpotifyError.NO_RESPONSE, SpotifyError.FAILED)
 
 /** Phone companion: connects Spotify, previews what the car shows and adjusts the timing. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -187,7 +193,10 @@ private fun StatusMessage(frame: LyricsFrame, onConnect: () -> Unit, onAuthorize
             LyricsFrame.NothingPlaying ->
                 OutlinedButton(onClick = { openSpotify(context) }) { Text(stringResource(R.string.spotify_open)) }
 
-            is LyricsFrame.Problem -> ProblemActions(frame.error, onConnect, onAuthorize)
+            is LyricsFrame.Problem -> {
+                ProblemActions(frame.error, onConnect, onAuthorize)
+                if (frame.error in REGISTRATION_ERRORS) RegistrationDetails(frame.detail)
+            }
 
             else -> Unit
         }
@@ -216,6 +225,21 @@ private fun ProblemActions(error: SpotifyError, onConnect: () -> Unit, onAuthori
 
             else -> OutlinedButton(onClick = onConnect) { Text(stringResource(R.string.spotify_connect)) }
         }
+    }
+}
+
+/** Values that must match the Spotify dashboard, selectable so they can be copied there. */
+@Composable
+private fun RegistrationDetails(detail: String?) {
+    val context = LocalContext.current
+    val identity = remember { AppIdentity.of(context) }
+    SelectionContainer {
+        Text(
+            (listOfNotNull(detail, identity.packageName) + identity.fingerprints.map { "SHA-1 $it" }).joinToString("\n"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

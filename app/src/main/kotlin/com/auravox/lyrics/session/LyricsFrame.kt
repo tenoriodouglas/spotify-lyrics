@@ -22,7 +22,7 @@ sealed interface LyricsStatus {
 sealed interface LyricsFrame {
     data object Connecting : LyricsFrame
 
-    data class Problem(val error: SpotifyError) : LyricsFrame
+    data class Problem(val error: SpotifyError, val detail: String? = null) : LyricsFrame
 
     data object NothingPlaying : LyricsFrame
 
@@ -43,7 +43,7 @@ object LyricsFrames {
     fun at(connection: SpotifyConnection, playback: SpotifyPlayback, status: LyricsStatus, offsetMs: Long, nowMs: Long): TimedFrame {
         val still = when (connection) {
             SpotifyConnection.Connected -> null
-            is SpotifyConnection.Failed -> LyricsFrame.Problem(connection.error)
+            is SpotifyConnection.Failed -> LyricsFrame.Problem(connection.error, connection.detail)
             SpotifyConnection.Connecting, SpotifyConnection.Disconnected -> LyricsFrame.Connecting
         }
         if (still != null) return TimedFrame(still, null)

@@ -64,9 +64,10 @@ class LyricsHomeScreenTest {
 
     @Test
     fun missingConsentOffersAuthorization() {
-        show(LyricsFrame.Problem(SpotifyError.NOT_AUTHORIZED))
+        show(LyricsFrame.Problem(SpotifyError.NOT_AUTHORIZED, "UserNotAuthorizedException: example"))
         compose.onNodeWithText("Autorizar").performClick()
         assertEquals(1, authorizations)
+        compose.onNodeWithText("UserNotAuthorizedException: example", substring = true).assertExists()
         save("authorize")
     }
 
